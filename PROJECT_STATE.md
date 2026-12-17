@@ -4,7 +4,13 @@
 Build **StudySprint** (*Learn. Compete. Improve.*), a complete competitive learning intelligence web application for **Ignite AI Buildathon 2026 (BUILD – Education)** using React, Vite, Recharts, Lucide React, and `localStorage`, with zero backend or authentication.
 
 ## Current Stage
-**v2 Competitive Learning Platform — Verified & Deploying to Vercel**
+**v2 Competitive Learning Platform — Verified & Deployed to Vercel**
+
+## Deployment
+- **Production URL:** `https://studysprint-sand.vercel.app`
+- **Deployment URL:** `https://studysprint-9m3mt682z-indus-mi-nd-lab.vercel.app`
+- **Inspector URL:** `https://vercel.com/indus-mi-nd-lab/studysprint/4SBbPNS1h281s8V1ocpMafnH5Nbo`
+- **Note:** Vercel team default `vercel_authentication` deployment protection is active; disable it in Vercel Project Settings → Deployment Protection before public IAIB evaluation.
 
 ## Architecture (9 Modules)
 - `Overview.jsx` — Central command centre (welcome, student display name, rolling 7d stats, competitive rank & league, smart alerts, charts, leaderboard/challenge previews, recent activity).
