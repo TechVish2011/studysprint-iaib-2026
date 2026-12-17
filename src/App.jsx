@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, Award, X } from 'lucide-react';
 import { ConfirmModal } from './components/common/ConfirmModal';
 import { SessionEditModal } from './components/history/SessionEditModal';
 import { AppShell } from './components/layout/AppShell';
 import { useStudySprint } from './hooks/useStudySprint';
+import { Achievements } from './pages/Achievements';
 import { Analytics } from './pages/Analytics';
-import { History } from './pages/History';
+import { CompetitionArena } from './pages/CompetitionArena';
+import { Challenges } from './pages/Challenges';
+import { Leaderboards } from './pages/Leaderboards';
+import { MyLearning } from './pages/MyLearning';
 import { Overview } from './pages/Overview';
-import { RevisionCentre } from './pages/RevisionCentre';
 import { Settings } from './pages/Settings';
-import { StudyLogger } from './pages/StudyLogger';
+import { StudySessions } from './pages/StudySessions';
 
 export function App() {
   const {
@@ -17,6 +20,8 @@ export function App() {
     settings,
     corruptionNotice,
     dismissCorruptionNotice,
+    unlockedToast,
+    dismissUnlockedToast,
     weeklyProgress,
     subjectBreakdown,
     weakestSubject,
@@ -24,10 +29,20 @@ export function App() {
     dailyTrend14,
     revisionPriorities,
     alerts,
+    weekOverWeek,
+    streaks,
+    recoveryPlan,
+    challenges,
+    achievements,
+    sprintScores,
+    weeklyStandings,
+    allTimeStandings,
+    schoolStandings,
     addSession,
     updateSession,
     deleteSession,
     updateWeeklyGoal,
+    updateProfile,
     addSubject,
     removeSubject,
     resetSubjects,
@@ -43,11 +58,11 @@ export function App() {
 
   const handleLogSubject = (subjectName) => {
     setPrefillSubject(subjectName || '');
-    setActivePage('logger');
+    setActivePage('sessions');
   };
 
   const handleNavigate = (page) => {
-    if (page !== 'logger') {
+    if (page !== 'sessions') {
       setPrefillSubject('');
     }
     setActivePage(page);
@@ -62,14 +77,17 @@ export function App() {
       activePage={activePage}
       onNavigate={handleNavigate}
       weeklyProgress={weeklyProgress}
+      sprintScores={sprintScores}
       neglectedCount={neglectedAlertCount}
+      studentName={settings.studentName}
     >
       {corruptionNotice && (
         <div className="banner warning" style={{ marginBottom: 18 }} role="status">
           <div className="banner-main">
             <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
             <span>
-              Some corrupted or unreadable data in browser storage was safely ignored so StudySprint could continue running cleanly.
+              Some corrupted or unreadable data in browser storage was safely ignored so StudySprint
+              could continue running cleanly.
             </span>
           </div>
           <button
@@ -77,6 +95,26 @@ export function App() {
             className="icon-btn"
             aria-label="Dismiss storage notice"
             onClick={dismissCorruptionNotice}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
+      {unlockedToast && (
+        <div className="banner success" style={{ marginBottom: 18 }} role="status">
+          <div className="banner-main">
+            <Award size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>
+              <strong>Achievement Unlocked:</strong> {unlockedToast.title} (+
+              {unlockedToast.xpReward} XP) — {unlockedToast.description}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Dismiss achievement notification"
+            onClick={dismissUnlockedToast}
           >
             <X size={15} />
           </button>
@@ -92,6 +130,12 @@ export function App() {
           weakestSubject={weakestSubject}
           dailyTrend7={dailyTrend7}
           alerts={alerts}
+          weekOverWeek={weekOverWeek}
+          streaks={streaks}
+          sprintScores={sprintScores}
+          weeklyStandings={weeklyStandings}
+          challenges={challenges}
+          achievements={achievements}
           onNavigate={handleNavigate}
           onLogSubject={handleLogSubject}
           onEditSession={setEditingSession}
@@ -100,13 +144,27 @@ export function App() {
         />
       )}
 
-      {activePage === 'logger' && (
-        <StudyLogger
+      {activePage === 'learning' && (
+        <MyLearning
+          sessions={sessions}
+          settings={settings}
+          alerts={alerts}
+          revisionPriorities={revisionPriorities}
+          subjectBreakdown={subjectBreakdown}
+          recoveryPlan={recoveryPlan}
+          onLogSubject={handleLogSubject}
+          onNavigate={handleNavigate}
+        />
+      )}
+
+      {activePage === 'sessions' && (
+        <StudySessions
           subjects={settings.subjects}
           sessions={sessions}
           prefillSubject={prefillSubject}
           onAddSession={addSession}
-          onNavigate={handleNavigate}
+          onEditSession={setEditingSession}
+          onRequestDelete={setDeletingSession}
         />
       )}
 
@@ -117,28 +175,34 @@ export function App() {
           subjectBreakdown={subjectBreakdown}
           dailyTrend7={dailyTrend7}
           dailyTrend14={dailyTrend14}
+          weekOverWeek={weekOverWeek}
+          streaks={streaks}
           onNavigate={handleNavigate}
         />
       )}
 
-      {activePage === 'revision' && (
-        <RevisionCentre
-          alerts={alerts}
-          revisionPriorities={revisionPriorities}
-          subjectBreakdown={subjectBreakdown}
-          onLogSubject={handleLogSubject}
+      {activePage === 'arena' && (
+        <CompetitionArena
+          sprintScores={sprintScores}
+          weeklyStandings={weeklyStandings}
+          schoolStandings={schoolStandings}
           onNavigate={handleNavigate}
         />
       )}
 
-      {activePage === 'history' && (
-        <History
-          sessions={sessions}
-          subjects={settings.subjects}
-          onEditSession={setEditingSession}
-          onRequestDelete={setDeletingSession}
-          onNavigate={handleNavigate}
+      {activePage === 'leaderboards' && (
+        <Leaderboards
+          weeklyStandings={weeklyStandings}
+          allTimeStandings={allTimeStandings}
         />
+      )}
+
+      {activePage === 'challenges' && (
+        <Challenges challenges={challenges} onNavigate={handleNavigate} />
+      )}
+
+      {activePage === 'achievements' && (
+        <Achievements achievements={achievements} sprintScores={sprintScores} />
       )}
 
       {activePage === 'settings' && (
@@ -146,6 +210,7 @@ export function App() {
           settings={settings}
           sessionsCount={sessions.length}
           onUpdateWeeklyGoal={updateWeeklyGoal}
+          onUpdateProfile={updateProfile}
           onAddSubject={addSubject}
           onRemoveSubject={removeSubject}
           onResetSubjects={resetSubjects}
@@ -168,7 +233,7 @@ export function App() {
         title="Delete study session?"
         message={
           deletingSession
-            ? `Delete "${deletingSession.topic}" (${deletingSession.subject}, ${deletingSession.minutes} min)? Dashboard stats and alerts will update immediately.`
+            ? `Delete "${deletingSession.topic}" (${deletingSession.subject}, ${deletingSession.minutes} min)? Dashboard stats, XP, challenges, and alerts will update immediately.`
             : ''
         }
         confirmLabel="Delete Session"

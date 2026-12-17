@@ -14,6 +14,9 @@ export const DEFAULT_SUBJECTS = [
 ];
 
 export const DEFAULT_SETTINGS = {
+  schemaVersion: 2,
+  studentName: 'Alex Morgan',
+  schoolName: 'Summit Prep',
   weeklyGoalHours: 14,
   subjects: [...DEFAULT_SUBJECTS],
   examCountdown: {
@@ -131,8 +134,21 @@ export function loadSettings() {
         ? parsed.examCountdown.date
         : '';
 
+    const studentName =
+      typeof parsed.studentName === 'string' && parsed.studentName.trim()
+        ? parsed.studentName.trim().slice(0, 40)
+        : DEFAULT_SETTINGS.studentName;
+
+    const schoolName =
+      typeof parsed.schoolName === 'string' && parsed.schoolName.trim()
+        ? parsed.schoolName.trim().slice(0, 50)
+        : DEFAULT_SETTINGS.schoolName;
+
     return {
       settings: {
+        schemaVersion: 2,
+        studentName,
+        schoolName,
         weeklyGoalHours: goal,
         subjects,
         examCountdown: {

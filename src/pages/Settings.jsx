@@ -7,6 +7,7 @@ export function Settings({
   settings,
   sessionsCount,
   onUpdateWeeklyGoal,
+  onUpdateProfile,
   onAddSubject,
   onRemoveSubject,
   onResetSubjects,
@@ -14,6 +15,10 @@ export function Settings({
   onLoadSampleData,
   onClearAllData,
 }) {
+  const [studentName, setStudentName] = useState(settings.studentName || 'Alex Morgan');
+  const [schoolName, setSchoolName] = useState(settings.schoolName || 'Summit Prep');
+  const [profileSaved, setProfileSaved] = useState(false);
+
   const [goalInput, setGoalInput] = useState(String(settings.weeklyGoalHours));
   const [goalError, setGoalError] = useState('');
   const [goalSaved, setGoalSaved] = useState(false);
@@ -29,7 +34,18 @@ export function Settings({
 
   useEffect(() => {
     setGoalInput(String(settings.weeklyGoalHours));
-  }, [settings.weeklyGoalHours]);
+    setStudentName(settings.studentName || 'Alex Morgan');
+    setSchoolName(settings.schoolName || 'Summit Prep');
+  }, [settings.weeklyGoalHours, settings.studentName, settings.schoolName]);
+
+  const handleProfileSubmit = (e) => {
+    e.preventDefault();
+    onUpdateProfile({
+      studentName: studentName.trim() || 'Alex Morgan',
+      schoolName: schoolName.trim() || 'Summit Prep',
+    });
+    setProfileSaved(true);
+  };
 
   const handleGoalSubmit = (e) => {
     e.preventDefault();
@@ -72,7 +88,7 @@ export function Settings({
           <div className="page-eyebrow">Preferences</div>
           <h1 className="page-title">Settings</h1>
           <p className="page-description">
-            Configure your weekly study goal, customize subjects, and manage browser storage.
+            Customize your local display profile, weekly goal, subjects, and demonstration data.
           </p>
         </div>
       </div>
@@ -81,9 +97,69 @@ export function Settings({
         <div className="card">
           <div className="card-header">
             <div>
+              <h2 className="card-title">Student Profile (Local Only)</h2>
+              <p className="card-subtitle">
+                Displayed on your dashboard and demonstration leaderboards — never leaves your browser.
+              </p>
+            </div>
+          </div>
+
+          {profileSaved && (
+            <div className="banner success" style={{ marginBottom: 14 }} role="status">
+              <div className="banner-main">
+                <CheckCircle2 size={17} />
+                <span>Profile preferences saved.</span>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleProfileSubmit} className="stack" style={{ gap: 12 }}>
+            <div className="field">
+              <label className="field-label" htmlFor="student-name-input">
+                Display name
+              </label>
+              <input
+                id="student-name-input"
+                type="text"
+                className="input"
+                maxLength={40}
+                value={studentName}
+                onChange={(e) => {
+                  setStudentName(e.target.value);
+                  setProfileSaved(false);
+                }}
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="school-name-input">
+                School or team label
+              </label>
+              <input
+                id="school-name-input"
+                type="text"
+                className="input"
+                maxLength={50}
+                value={schoolName}
+                onChange={(e) => {
+                  setSchoolName(e.target.value);
+                  setProfileSaved(false);
+                }}
+              />
+            </div>
+            <div>
+              <button type="submit" className="btn btn-primary">
+                Save Profile
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <div>
               <h2 className="card-title">Weekly Study Goal</h2>
               <p className="card-subtitle">
-                Applied across the rolling 7-day dashboard, progress bar, and target alerts.
+                Applied across the rolling 7-day dashboard, Recovery Mode, and target alerts.
               </p>
             </div>
           </div>
@@ -125,6 +201,71 @@ export function Settings({
               <span className="field-hint">Recommended: 10–25 hours depending on exam load.</span>
             </div>
           </form>
+        </div>
+      </div>
+
+      <div className="grid-2">
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Subject Management</h2>
+              <p className="card-subtitle">
+                Add custom subjects or remove subjects you do not study.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={onResetSubjects}
+            >
+              <RotateCcw size={14} />
+              Reset defaults
+            </button>
+          </div>
+
+          <form onSubmit={handleAddSubject} style={{ marginBottom: 16 }} noValidate>
+            <div className="field">
+              <label className="field-label" htmlFor="new-subject-input">
+                Add custom subject
+              </label>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <input
+                  id="new-subject-input"
+                  type="text"
+                  className={`input ${subjectError ? 'has-error' : ''}`}
+                  placeholder="e.g., Physics, Economics, Coding"
+                  value={newSubject}
+                  onChange={(e) => {
+                    setNewSubject(e.target.value);
+                    setSubjectError('');
+                  }}
+                />
+                <button type="submit" className="btn btn-primary">
+                  <Plus size={16} />
+                  Add
+                </button>
+              </div>
+              {subjectError && <span className="field-error">{subjectError}</span>}
+            </div>
+          </form>
+
+          <div className="subject-list">
+            {settings.subjects.map((subj) => (
+              <span key={subj} className="subject-chip">
+                <span>{subj}</span>
+                {settings.subjects.length > 1 && (
+                  <button
+                    type="button"
+                    className="subject-chip-remove"
+                    aria-label={`Remove ${subj}`}
+                    onClick={() => onRemoveSubject(subj)}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
         </div>
 
         <div className="card">
@@ -204,72 +345,9 @@ export function Settings({
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Subject Management</h2>
+            <h2 className="card-title">Browser Storage & Demonstration Data</h2>
             <p className="card-subtitle">
-              Add custom subjects or remove subjects you do not study. Existing history records remain intact.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={onResetSubjects}
-          >
-            <RotateCcw size={14} />
-            Reset defaults
-          </button>
-        </div>
-
-        <form onSubmit={handleAddSubject} style={{ marginBottom: 16 }} noValidate>
-          <div className="field">
-            <label className="field-label" htmlFor="new-subject-input">
-              Add custom subject
-            </label>
-            <div style={{ display: 'flex', gap: 10, maxWidth: 460 }}>
-              <input
-                id="new-subject-input"
-                type="text"
-                className={`input ${subjectError ? 'has-error' : ''}`}
-                placeholder="e.g., Physics, Economics, Coding"
-                value={newSubject}
-                onChange={(e) => {
-                  setNewSubject(e.target.value);
-                  setSubjectError('');
-                }}
-              />
-              <button type="submit" className="btn btn-primary">
-                <Plus size={16} />
-                Add
-              </button>
-            </div>
-            {subjectError && <span className="field-error">{subjectError}</span>}
-          </div>
-        </form>
-
-        <div className="subject-list">
-          {settings.subjects.map((subj) => (
-            <span key={subj} className="subject-chip">
-              <span>{subj}</span>
-              {settings.subjects.length > 1 && (
-                <button
-                  type="button"
-                  className="subject-chip-remove"
-                  aria-label={`Remove ${subj}`}
-                  onClick={() => onRemoveSubject(subj)}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">Local Storage & Sample Data</h2>
-            <p className="card-subtitle">
-              All data is stored locally in your browser ({sessionsCount} saved sessions).
+              All records persist locally in browser storage ({sessionsCount} saved sessions).
             </p>
           </div>
         </div>
@@ -281,7 +359,7 @@ export function Settings({
             onClick={onLoadSampleData}
           >
             <Sparkles size={16} />
-            Load Fictional Sample Data
+            Load Demo Study Sessions
           </button>
           <button
             type="button"
@@ -289,16 +367,16 @@ export function Settings({
             onClick={() => setConfirmClearOpen(true)}
           >
             <Trash2 size={16} />
-            Clear All Data
+            Reset All Data
           </button>
         </div>
       </div>
 
       <ConfirmModal
         isOpen={confirmClearOpen}
-        title="Clear all saved data?"
+        title="Reset all saved data?"
         message="This will permanently remove all recorded study sessions and restore default settings in this browser."
-        confirmLabel="Clear Everything"
+        confirmLabel="Reset Everything"
         onCancel={() => setConfirmClearOpen(false)}
         onConfirm={() => {
           onClearAllData();

@@ -13,6 +13,8 @@ export function Analytics({
   subjectBreakdown,
   dailyTrend7,
   dailyTrend14,
+  weekOverWeek,
+  streaks,
   onNavigate,
 }) {
   const [trendRange, setTrendRange] = useState(7);
@@ -28,7 +30,7 @@ export function Analytics({
           <div className="page-eyebrow">Insights</div>
           <h1 className="page-title">Study Analytics</h1>
           <p className="page-description">
-            Patterns, subject balance, and confidence trends computed from your saved sessions.
+            Consistency streaks, week-over-week trends, and subject intelligence computed from saved sessions.
           </p>
         </div>
       </div>
@@ -43,7 +45,7 @@ export function Analytics({
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => onNavigate('logger')}
+                onClick={() => onNavigate('sessions')}
               >
                 Log Study Session
               </button>
@@ -52,21 +54,36 @@ export function Analytics({
         </div>
       ) : (
         <>
-          <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+          <div className="kpi-grid">
             <div className="kpi-card">
               <span className="kpi-label">Last 7 Days Studied</span>
               <div className="kpi-value">{formatDuration(weeklyProgress.totalMinutes)}</div>
               <span className="kpi-meta">{weeklyProgress.sessionsCount} sessions logged</span>
             </div>
             <div className="kpi-card">
-              <span className="kpi-label">All-Time Total</span>
-              <div className="kpi-value">{formatDuration(totalAllTimeMinutes)}</div>
-              <span className="kpi-meta">{sessions.length} total sessions</span>
+              <span className="kpi-label">Week-over-Week</span>
+              <div className="kpi-value">
+                {weekOverWeek.hasPriorData && weekOverWeek.deltaPercent !== null
+                  ? `${weekOverWeek.deltaMinutes >= 0 ? '+' : ''}${weekOverWeek.deltaPercent}%`
+                  : 'Baseline week'}
+              </div>
+              <span className="kpi-meta">
+                {weekOverWeek.hasPriorData
+                  ? `Prior 7 days: ${formatDuration(weekOverWeek.priorMinutes)}`
+                  : 'Need prior 7-day sessions to compare'}
+              </span>
             </div>
             <div className="kpi-card">
-              <span className="kpi-label">Active Subjects</span>
-              <div className="kpi-value">{studiedSubjects.length}</div>
-              <span className="kpi-meta">Subjects with recorded sessions</span>
+              <span className="kpi-label">Study Streaks</span>
+              <div className="kpi-value">{streaks.currentStreak}d active</div>
+              <span className="kpi-meta">Longest streak: {streaks.longestStreak} days</span>
+            </div>
+            <div className="kpi-card">
+              <span className="kpi-label">All-Time Total</span>
+              <div className="kpi-value">{formatDuration(totalAllTimeMinutes)}</div>
+              <span className="kpi-meta">
+                {sessions.length} sessions · {studiedSubjects.length} subjects
+              </span>
             </div>
           </div>
 
@@ -142,7 +159,7 @@ export function Analytics({
           <div className="card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">Subject Breakdown Table</h2>
+                <h2 className="card-title">Subject Intelligence Table</h2>
                 <p className="card-subtitle">Complete breakdown across all subjects</p>
               </div>
             </div>

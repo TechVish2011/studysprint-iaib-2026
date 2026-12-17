@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { evaluateAchievements } from '../services/achievements';
 import { generateSmartAlerts } from '../services/alerts';
 import {
   getDailyTrend,
@@ -9,6 +10,14 @@ import {
   getWeeklyProgress,
   sortSessionsNewestFirst,
 } from '../services/calculations';
+import { evaluateWeeklyChallenges } from '../services/challenges';
+import { buildCompetitionStandings, buildSchoolStandings } from '../services/competition';
+import {
+  calculateStudyStreaks,
+  calculateWeekOverWeek,
+  generateRecoveryPlan,
+} from '../services/intelligence';
+import { calculateSprintScores } from '../services/scoring';
 import {
   createSampleSessions,
   createSessionId,
@@ -30,6 +39,7 @@ export function useStudySprint() {
   const [corruptionNotice, setCorruptionNotice] = useState(
     initialSessions.recoveredFromCorruption || initialSettings.recoveredFromCorruption
   );
+  const [unlockedToast, setUnlockedToast] = useState(null);
 
   useEffect(() => {
     saveSessions(sessions);
@@ -83,6 +93,138 @@ export function useStudySprint() {
     [sortedSessions, settings, referenceISO]
   );
 
+  const weekOverWeek = useMemo(
+    () => calculateWeekOverWeek(sortedSessions, referenceISO),
+    [sortedSessions, referenceISO]
+  );
+
+  const streaks = useMemo(
+    () => calculateStudyStreaks(sortedSessions, referenceISO),
+    [sortedSessions, referenceISO]
+  );
+
+  const recoveryPlan = useMemo(
+    () => generateRecoveryPlan(sortedSessions, settings, referenceISO),
+    [sortedSessions, settings, referenceISO]
+  );
+
+  const challenges = useMemo(
+    () =>
+      evaluateWeeklyChallenges({
+        sessions: sortedSessions,
+        weeklyGoalHours: settings.weeklyGoalHours,
+        weakestSubject,
+        referenceISO,
+      }),
+    [sortedSessions, settings.weeklyGoalHours, weakestSubject, referenceISO]
+  );
+
+  const completedChallengesCount = useMemo(
+    () => challenges.filter((c) => c.completed).length,
+    [challenges]
+  );
+
+  const achievements = useMemo(
+    () =>
+      evaluateAchievements({
+        sessions: sortedSessions,
+        weeklyGoalHours: settings.weeklyGoalHours,
+        completedChallengesCount,
+        referenceISO,
+      }),
+    [sortedSessions, settings.weeklyGoalHours, completedChallengesCount, referenceISO]
+  );
+
+  const unlockedAchievementXP = useMemo(
+    () =>
+      achievements
+        .filter((a) => a.unlocked)
+        .reduce((sum, a) => sum + a.xpReward, 0),
+    [achievements]
+  );
+
+  // Notify when a new achievement unlocks after initial mount
+  const prevUnlockedIdsRef = useRef(null);
+  useEffect(() => {
+    const unlockedIds = new Set(achievements.filter((a) => a.unlocked).map((a) => a.id));
+    if (prevUnlockedIdsRef.current === null) {
+      prevUnlockedIdsRef.current = unlockedIds;
+      return;
+    }
+    const newlyUnlocked = achievements.find(
+      (a) => a.unlocked && !prevUnlockedIdsRef.current.has(a.id)
+    );
+    prevUnlockedIdsRef.current = unlockedIds;
+    if (newlyUnlocked) {
+      setUnlockedToast(newlyUnlocked);
+    }
+  }, [achievements]);
+
+  const sprintScores = useMemo(
+    () =>
+      calculateSprintScores({
+        sessions: sortedSessions,
+        weeklyGoalHours: settings.weeklyGoalHours,
+        completedChallengesCount,
+        unlockedAchievementXP,
+        referenceISO,
+      }),
+    [
+      sortedSessions,
+      settings.weeklyGoalHours,
+      completedChallengesCount,
+      unlockedAchievementXP,
+      referenceISO,
+    ]
+  );
+
+  const weeklyStandings = useMemo(
+    () =>
+      buildCompetitionStandings({
+        studentName: settings.studentName,
+        schoolName: settings.schoolName,
+        weeklyXP: sprintScores.weeklyXP,
+        allTimeXP: sprintScores.allTimeXP,
+        weeklyMinutes: weeklyProgress.totalMinutes,
+        streakDays: streaks.currentStreak,
+        mode: 'weekly',
+      }),
+    [
+      settings.studentName,
+      settings.schoolName,
+      sprintScores.weeklyXP,
+      sprintScores.allTimeXP,
+      weeklyProgress.totalMinutes,
+      streaks.currentStreak,
+    ]
+  );
+
+  const allTimeStandings = useMemo(
+    () =>
+      buildCompetitionStandings({
+        studentName: settings.studentName,
+        schoolName: settings.schoolName,
+        weeklyXP: sprintScores.weeklyXP,
+        allTimeXP: sprintScores.allTimeXP,
+        weeklyMinutes: weeklyProgress.totalMinutes,
+        streakDays: streaks.currentStreak,
+        mode: 'alltime',
+      }),
+    [
+      settings.studentName,
+      settings.schoolName,
+      sprintScores.weeklyXP,
+      sprintScores.allTimeXP,
+      weeklyProgress.totalMinutes,
+      streaks.currentStreak,
+    ]
+  );
+
+  const schoolStandings = useMemo(
+    () => buildSchoolStandings(weeklyStandings),
+    [weeklyStandings]
+  );
+
   const addSession = useCallback((cleanedInput) => {
     const now = new Date().toISOString();
     const newSession = {
@@ -120,6 +262,13 @@ export function useStudySprint() {
     setSettings((prev) => ({
       ...prev,
       weeklyGoalHours,
+    }));
+  }, []);
+
+  const updateProfile = useCallback((profilePatch) => {
+    setSettings((prev) => ({
+      ...prev,
+      ...profilePatch,
     }));
   }, []);
 
@@ -170,11 +319,17 @@ export function useStudySprint() {
     setCorruptionNotice(false);
   }, []);
 
+  const dismissUnlockedToast = useCallback(() => {
+    setUnlockedToast(null);
+  }, []);
+
   return {
     sessions: sortedSessions,
     settings,
     corruptionNotice,
     dismissCorruptionNotice,
+    unlockedToast,
+    dismissUnlockedToast,
     lastSevenDaysSessions,
     weeklyProgress,
     subjectBreakdown,
@@ -183,10 +338,20 @@ export function useStudySprint() {
     dailyTrend14,
     revisionPriorities,
     alerts,
+    weekOverWeek,
+    streaks,
+    recoveryPlan,
+    challenges,
+    achievements,
+    sprintScores,
+    weeklyStandings,
+    allTimeStandings,
+    schoolStandings,
     addSession,
     updateSession,
     deleteSession,
     updateWeeklyGoal,
+    updateProfile,
     addSubject,
     removeSubject,
     resetSubjects,

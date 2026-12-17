@@ -1,21 +1,54 @@
-import { useMemo, useState } from 'react';
-import { History as HistoryIcon, Pencil, PlusCircle, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  History as HistoryIcon,
+  Pause,
+  Pencil,
+  Play,
+  RotateCcw,
+  Search,
+  Timer,
+  Trash2,
+} from 'lucide-react';
 import { ConfidenceBadge } from '../components/common/ConfidenceBadge';
 import { EmptyState } from '../components/common/EmptyState';
+import { SessionForm } from '../components/forms/SessionForm';
 import { formatDuration } from '../services/calculations';
 import { addDaysISO, formatDisplayDate, getTodayISO } from '../utils/dates';
 
-export function History({
-  sessions,
+function formatTimer(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export function StudySessions({
   subjects,
+  sessions,
+  prefillSubject,
+  onAddSession,
   onEditSession,
   onRequestDelete,
-  onNavigate,
 }) {
+  // Focus timer state
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [appliedMinutes, setAppliedMinutes] = useState('');
+
+  // History filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+
+  useEffect(() => {
+    if (!timerRunning) return undefined;
+    const interval = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [timerRunning]);
+
+  const elapsedMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
 
   const availableSubjects = useMemo(() => {
     const set = new Set(subjects);
@@ -71,26 +104,110 @@ export function History({
     <div className="stack">
       <div className="page-header">
         <div>
-          <div className="page-eyebrow">Records</div>
-          <h1 className="page-title">Study History</h1>
+          <div className="page-eyebrow">Log & History</div>
+          <h1 className="page-title">Study Sessions</h1>
           <p className="page-description">
-            Search, filter, edit, or delete any saved study session. Newest records appear first.
+            Add validated study sessions, earn capped Sprint XP, and search, edit, or delete saved history.
           </p>
         </div>
-        <div className="header-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onNavigate('logger')}
+      </div>
+
+      <div className="grid-main-side">
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Log New Study Session</h2>
+              <p className="card-subtitle">
+                Awards 20 XP per valid session (up to 4 rewarded sessions per day)
+              </p>
+            </div>
+          </div>
+          <SessionForm
+            subjects={subjects}
+            existingSessions={sessions}
+            prefillSubject={prefillSubject}
+            prefillMinutes={appliedMinutes}
+            onSubmit={onAddSession}
+            submitLabel="Save Study Session"
+          />
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Focus Timer</h2>
+              <p className="card-subtitle">Optional stopwatch that pre-fills minutes</p>
+            </div>
+            <span className="kpi-icon accent">
+              <Timer size={16} />
+            </span>
+          </div>
+
+          <div
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 36,
+              fontWeight: 700,
+              letterSpacing: '0.02em',
+              marginBottom: 14,
+            }}
           >
-            <PlusCircle size={16} />
-            Log Study Session
-          </button>
+            {formatTimer(elapsedSeconds)}
+          </div>
+
+          <div className="header-actions" style={{ marginBottom: 18 }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setTimerRunning((prev) => !prev)}
+            >
+              {timerRunning ? <Pause size={15} /> : <Play size={15} />}
+              {timerRunning ? 'Pause' : 'Start'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setTimerRunning(false);
+                setElapsedSeconds(0);
+              }}
+            >
+              <RotateCcw size={15} />
+              Reset
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={elapsedSeconds < 30}
+              onClick={() => {
+                setTimerRunning(false);
+                setAppliedMinutes(String(elapsedMinutes));
+              }}
+            >
+              Use {elapsedMinutes} min
+            </button>
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 14, fontSize: 13, color: 'var(--text-secondary)' }}>
+            <strong>Validation & Fairness Rules</strong>
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+              <li>Impossible or future calendar dates are rejected.</li>
+              <li>Duplicate identical sessions are prevented automatically.</li>
+              <li>All dashboard charts, streaks, XP, and alerts update immediately on save, edit, or delete.</li>
+            </ul>
+          </div>
         </div>
       </div>
 
       <div className="card">
-        <div className="filter-bar">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Search & Filter History</h2>
+            <p className="card-subtitle">Combine subject, date range, and topic search</p>
+          </div>
+        </div>
+
+        <div className="filter-bar" style={{ marginBottom: 18 }}>
           <div className="field">
             <label className="field-label" htmlFor="history-search">
               Search subject or topic
@@ -183,35 +300,31 @@ export function History({
             </button>
           </div>
         </div>
-      </div>
 
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">
-              Showing {filteredSessions.length} of {sessions.length}{' '}
-              {sessions.length === 1 ? 'session' : 'sessions'}
-            </h2>
-            <p className="card-subtitle">
-              Total in current view: {formatDuration(filteredMinutes)}
-            </p>
-          </div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
+          <strong style={{ fontSize: 14 }}>
+            Showing {filteredSessions.length} of {sessions.length}{' '}
+            {sessions.length === 1 ? 'session' : 'sessions'}
+          </strong>
+          <span style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+            Total in current view: {formatDuration(filteredMinutes)}
+          </span>
         </div>
 
         {sessions.length === 0 ? (
           <EmptyState
             icon={HistoryIcon}
             title="No saved study sessions"
-            description="Add your first session in Study Logger to build your persistent study history."
-            action={
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => onNavigate('logger')}
-              >
-                Log Study Session
-              </button>
-            }
+            description="Use the form above to record your first study session."
           />
         ) : filteredSessions.length === 0 ? (
           <EmptyState

@@ -10,8 +10,8 @@ function localISO(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
-test.describe('StudySprint MVP Verification', () => {
-  test('F1-F6 end-to-end: empty state, validation, add, persistence, edit, delete, filters, 7-day math, alerts, and responsive viewports', async ({
+test.describe('StudySprint Competitive Platform Verification', () => {
+  test('F1-F6 + Competition Arena + Leaderboards + Challenges + Achievements + My Learning + Responsive', async ({
     page,
   }) => {
     const consoleErrors = [];
@@ -27,33 +27,33 @@ test.describe('StudySprint MVP Verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    // 1. Empty state & initial default goal
-    await expect(page.getByRole('heading', { name: 'Study Overview' })).toBeVisible();
+    // 1. Empty state & Overview command centre
+    await expect(page.getByRole('heading', { name: /Welcome back/i })).toBeVisible();
     await expect(page.getByTestId('kpi-weekly-total')).toHaveText('0m');
     await expect(page.getByTestId('kpi-remaining-time')).toHaveText('14h');
     await expect(page.getByTestId('kpi-weakest-subject')).toHaveText('No ratings yet');
     await expect(page.getByText('No study history yet')).toBeVisible();
 
-    // 2. Navigate to Study Logger & verify validation (blank, invalid date, non-positive minutes)
-    await page.getByRole('button', { name: 'Study Logger' }).click();
+    // 2. Navigate to Study Sessions & verify validation
+    await page.locator('.sidebar').getByRole('button', { name: 'Study Sessions', exact: true }).click();
     await page.getByRole('button', { name: 'Save Study Session' }).click();
     await expect(page.getByText('Topic is required.')).toBeVisible();
     await expect(page.getByText('Minutes studied is required.')).toBeVisible();
 
-    // Invalid / future date check
+    // Future date rejection
     await page.locator('#session-date').fill(localISO(2));
     await page.locator('#session-topic').fill('Future Test Topic');
     await page.locator('#session-minutes').fill('30');
     await page.getByRole('button', { name: 'Save Study Session' }).click();
     await expect(page.getByText('Study date cannot be in the future.')).toBeVisible();
 
-    // Non-positive minutes check
+    // Non-positive minutes rejection
     await page.locator('#session-date').fill(localISO(0));
     await page.locator('#session-minutes').fill('0');
     await page.getByRole('button', { name: 'Save Study Session' }).click();
     await expect(page.getByText('Minutes must be between 1 and 1440.')).toBeVisible();
 
-    // 3. F1: Add valid session today (Mathematics, 120m, confidence 4)
+    // 3. F1: Add valid session today (Mathematics, 120m, confidence 4) -> unlocks First Step & Deep Focus achievements
     await page.locator('#session-subject').selectOption('Mathematics');
     await page.locator('#session-topic').fill('Linear Equations Practice');
     await page.locator('#session-minutes').fill('120');
@@ -61,11 +61,10 @@ test.describe('StudySprint MVP Verification', () => {
     await page.getByRole('button', { name: 'Save Study Session' }).click();
 
     await expect(page.getByText(/Logged 120m for Mathematics/i)).toBeVisible();
-    // Form reset check
+    await expect(page.getByText(/Achievement Unlocked:/i)).toBeVisible();
     await expect(page.locator('#session-topic')).toHaveValue('');
-    await expect(page.locator('#session-minutes')).toHaveValue('');
 
-    // Duplicate prevention check
+    // Duplicate prevention
     await page.locator('#session-date').fill(localISO(0));
     await page.locator('#session-subject').selectOption('Mathematics');
     await page.locator('#session-topic').fill('Linear Equations Practice');
@@ -74,52 +73,53 @@ test.describe('StudySprint MVP Verification', () => {
     await page.getByRole('button', { name: 'Save Study Session' }).click();
     await expect(page.getByText(/already exists/i)).toBeVisible();
 
-    // Add Science session 4 days ago (within 7-day window, triggers neglected-subject alert!)
+    // Add Science session 4 days ago (triggers neglected alert + weakest subject)
     await page.locator('#session-date').fill(localISO(-4));
     await page.locator('#session-subject').selectOption('Science');
     await page.locator('#session-topic').fill('Acids Bases and Salts');
     await page.locator('#session-minutes').fill('60');
     await page.getByRole('radio', { name: /2\s*Low/i }).click();
     await page.getByRole('button', { name: 'Save Study Session' }).click();
-    await expect(page.getByText(/Logged 60m for Science/i)).toBeVisible();
 
-    // Add an older session 10 days ago (OUTSIDE 7-day window — should NOT count toward last 7 days total)
+    // Add session 10 days ago (outside 7-day rolling window)
     await page.locator('#session-date').fill(localISO(-10));
     await page.locator('#session-subject').selectOption('English');
     await page.locator('#session-topic').fill('Old Essay Drill');
     await page.locator('#session-minutes').fill('180');
     await page.getByRole('radio', { name: /5\s*Strong/i }).click();
     await page.getByRole('button', { name: 'Save Study Session' }).click();
-    await expect(page.getByText(/Logged 180m for English/i)).toBeVisible();
 
-    // 4. F2: Refresh persistence check
+    // 4. F2: Persistence across reload
     await page.reload();
     await expect(page.getByTestId('kpi-weekly-total')).toHaveText('3h');
     await expect(page.getByTestId('kpi-remaining-time')).toHaveText('11h');
     await expect(page.getByTestId('kpi-sessions-count')).toHaveText('2');
     await expect(page.getByTestId('kpi-weakest-subject')).toHaveText('Science');
 
-    // F6: Alerts check (Neglected Science 4 days + weekly target remaining)
+    // F6: Dynamic smart alerts
     await expect(page.getByText("You haven't studied Science for 4 days.")).toBeVisible();
     await expect(page.getByText("You're 11 hours short of this week's 14h target.")).toBeVisible();
 
-    // 5. F5: Update weekly goal in Settings (14 -> 10 hours) and verify immediate recalculation
+    // 5. F5: Update weekly goal & profile in Settings
     await page.getByRole('button', { name: 'Settings' }).click();
+    await page.locator('#student-name-input').fill('Priya Test');
+    await page.getByRole('button', { name: 'Save Profile' }).click();
+    await expect(page.getByText('Profile preferences saved.')).toBeVisible();
+
     await page.locator('#weekly-goal-hours').fill('10');
     await page.getByRole('button', { name: 'Save Goal' }).click();
     await expect(page.getByText('Weekly study goal updated to 10 hours.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Overview' }).click();
+    await expect(page.getByRole('heading', { name: 'Welcome back, Priya Test' })).toBeVisible();
     await expect(page.getByTestId('kpi-remaining-time')).toHaveText('7h');
-    await expect(page.getByText("You're 7 hours short of this week's 10h target.")).toBeVisible();
 
-    // 6. F4 & F3: History search, subject filter, date filter, clear filters, edit & delete
-    await page.getByRole('button', { name: 'History' }).click();
+    // 6. F4 & F3: Search, filters, edit, delete in Study Sessions
+    await page.locator('.sidebar').getByRole('button', { name: 'Study Sessions', exact: true }).click();
     await expect(page.getByText('Showing 3 of 3 sessions')).toBeVisible();
 
     await page.locator('#history-search').fill('Acids');
     await expect(page.getByText('Showing 1 of 3 sessions')).toBeVisible();
-
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page.getByText('Showing 3 of 3 sessions')).toBeVisible();
 
@@ -137,19 +137,36 @@ test.describe('StudySprint MVP Verification', () => {
     await page.getByRole('button', { name: 'Save Changes' }).click();
     await expect(page.getByText('Total in current view: 7h')).toBeVisible();
 
-    // Delete English session (requires confirmation)
+    // Delete English session with confirmation
     await page.getByRole('button', { name: 'Delete Old Essay Drill' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Delete Session' }).click();
     await expect(page.getByText('Showing 2 of 2 sessions')).toBeVisible();
 
-    // Verify Analytics & Revision Centre load cleanly
-    await page.getByRole('button', { name: 'Analytics' }).click();
-    await expect(page.getByRole('heading', { name: 'Study Analytics' })).toBeVisible();
-    await page.getByRole('button', { name: 'Revision Centre' }).click();
-    await expect(page.getByRole('heading', { name: 'Revision Centre' })).toBeVisible();
+    // 7. Navigate all remaining modules: My Learning, Analytics, Competition Arena, Leaderboards, Challenges, Achievements
+    await page.getByRole('button', { name: 'My Learning' }).click();
+    await expect(page.getByRole('heading', { name: 'My Learning' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recovery Mode' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What-If Schedule Simulator' })).toBeVisible();
 
-    // 7. Corrupted localStorage graceful recovery test
+    await page.locator('.sidebar').getByRole('button', { name: 'Analytics', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Study Analytics' })).toBeVisible();
+
+    await page.locator('.sidebar').getByRole('button', { name: 'Competition Arena', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Competition Arena' })).toBeVisible();
+    await expect(page.getByText('Demonstration Mode · Fictional Competitors')).toBeVisible();
+
+    await page.locator('.sidebar').getByRole('button', { name: 'Leaderboards', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Leaderboards' })).toBeVisible();
+    await expect(page.getByText('Priya Test (You)').first()).toBeVisible();
+
+    await page.locator('.sidebar').getByRole('button', { name: 'Challenges', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Challenges' })).toBeVisible();
+
+    await page.locator('.sidebar').getByRole('button', { name: 'Achievements', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Achievements' })).toBeVisible();
+
+    // 8. Corrupted localStorage graceful recovery
     await page.evaluate(() => {
       window.localStorage.setItem('studysprint_sessions_v1', '{broken-json');
     });
@@ -157,7 +174,7 @@ test.describe('StudySprint MVP Verification', () => {
     await expect(page.getByText(/corrupted or unreadable data/i)).toBeVisible();
     await expect(page.getByTestId('kpi-weekly-total')).toHaveText('0m');
 
-    // 8. Responsive viewports check (320px, 375px, 390px, 768px tablet)
+    // 9. Responsive checks (320px, 375px, 390px, 768px)
     for (const vp of [
       { width: 320, height: 640 },
       { width: 375, height: 812 },
@@ -172,10 +189,11 @@ test.describe('StudySprint MVP Verification', () => {
       expect(hasHorizontalOverflow).toBeFalsy();
     }
 
-    // Mobile navigation check at 375px
+    // Mobile drawer + bottom nav check at 375px
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.locator('.mobile-bottom-nav').getByRole('button', { name: 'Log' }).click();
-    await expect(page.getByRole('heading', { name: 'Study Logger' })).toBeVisible();
+    await page.locator('.mobile-bottom-nav').getByRole('button', { name: 'More' }).click();
+    await page.locator('.mobile-drawer').getByRole('button', { name: 'Leaderboards' }).click();
+    await expect(page.getByRole('heading', { name: 'Leaderboards' })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
   });

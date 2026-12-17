@@ -26,3 +26,7 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# Local tooling / deploy metadata
+graphify-out/
+.vercel/

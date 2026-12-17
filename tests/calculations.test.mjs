@@ -13,6 +13,10 @@ import {
   getWeeklyProgress,
 } from '../src/services/calculations.js';
 import { generateSmartAlerts } from '../src/services/alerts.js';
+import { calculateSprintScores, getLeagueProgress } from '../src/services/scoring.js';
+import { evaluateWeeklyChallenges } from '../src/services/challenges.js';
+import { evaluateAchievements } from '../src/services/achievements.js';
+import { generateRecoveryPlan, runWhatIfSimulation } from '../src/services/intelligence.js';
 
 test('parseLocalDate rejects impossible calendar dates', () => {
   assert.equal(parseLocalDate('2026-02-30'), null);
@@ -82,4 +86,71 @@ test('alerts compute exact neglected days and weekly remaining time', () => {
   );
   assert.ok(alerts.some((a) => a.message === "You haven't studied Science for 3 days."));
   assert.ok(alerts.some((a) => a.message === "You're 7 hours short of this week's 10h target."));
+});
+
+test('fair scoring system caps daily session XP and computes league progression', () => {
+  const ref = '2026-12-17';
+  const sessions = [
+    { id: '1', date: ref, subject: 'Mathematics', topic: 'A', minutes: 30, confidence: 4 },
+    { id: '2', date: ref, subject: 'Science', topic: 'B', minutes: 30, confidence: 4 },
+    { id: '3', date: ref, subject: 'English', topic: 'C', minutes: 30, confidence: 4 },
+    { id: '4', date: ref, subject: 'Hindi', topic: 'D', minutes: 30, confidence: 4 },
+    { id: '5', date: ref, subject: 'Other', topic: 'E', minutes: 30, confidence: 4 },
+  ];
+  const scores = calculateSprintScores({
+    sessions,
+    weeklyGoalHours: 14,
+    completedChallengesCount: 1,
+    unlockedAchievementXP: 25,
+    referenceISO: ref,
+  });
+  // Max 4 rewarded sessions/day (80 XP) + 1 daily goal bonus (30 XP) + 1 challenge (100 XP) = 210 weekly XP
+  assert.equal(scores.weeklyXP, 210);
+  assert.equal(getLeagueProgress(300).current.name, 'Silver');
+  assert.equal(getLeagueProgress(1200).current.name, 'Platinum');
+});
+
+test('challenges, achievements, recovery plan, and what-if simulator reflect stored records', () => {
+  const ref = '2026-12-17';
+  const sessions = [
+    { id: '1', date: ref, subject: 'Mathematics', topic: 'Linear', minutes: 60, confidence: 4 },
+    { id: '2', date: addDaysISO(ref, -1), subject: 'Science', topic: 'Atoms', minutes: 60, confidence: 2 },
+    { id: '3', date: addDaysISO(ref, -2), subject: 'English', topic: 'Essay', minutes: 60, confidence: 5 },
+  ];
+  const challenges = evaluateWeeklyChallenges({
+    sessions,
+    weeklyGoalHours: 10,
+    weakestSubject: { hasData: true, subject: 'Science' },
+    referenceISO: ref,
+  });
+  const explorer = challenges.find((c) => c.id === 'subject-explorer');
+  assert.equal(explorer.completed, true);
+
+  const achievements = evaluateAchievements({
+    sessions,
+    weeklyGoalHours: 10,
+    completedChallengesCount: 2,
+    referenceISO: ref,
+  });
+  assert.equal(achievements.find((a) => a.id === 'first-step').unlocked, true);
+  assert.equal(achievements.find((a) => a.id === 'deep-focus').unlocked, true);
+
+  const recovery = generateRecoveryPlan(
+    sessions,
+    { weeklyGoalHours: 10, subjects: ['Mathematics', 'Science', 'English'] },
+    ref
+  );
+  assert.equal(recovery.needsRecovery, true);
+  assert.equal(recovery.remainingMinutes, 420);
+
+  const sim = runWhatIfSimulation({
+    sessions,
+    settings: { weeklyGoalHours: 10, subjects: ['Mathematics', 'Science', 'English'] },
+    scenarioSubject: 'Science',
+    dailyMinutes: 60,
+    daysPerWeek: 7,
+    referenceISO: ref,
+  });
+  assert.equal(sim.projectedTotalMinutes, 600);
+  assert.equal(sim.willMeetGoal, true);
 });
