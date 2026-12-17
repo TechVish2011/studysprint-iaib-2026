@@ -27,6 +27,16 @@ test.describe('StudySprint Full Platform Verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
+    // 0. 4-Step Intro Flow: Edit -> StudySprint Brand -> Tutorial (Watch or Skip) -> Login Page
+    await expect(page.getByRole('region', { name: 'StudySprint Welcome Experience' })).toBeVisible();
+    await page.getByRole('button', { name: /Continue to StudySprint/i }).click();
+    await expect(page.getByRole('heading', { name: 'StudySprint' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: /Watch the quick tutorial or jump straight to login/i })
+    ).toBeVisible();
+    await page.getByRole('button', { name: /Skip to Login/i }).first().click();
+
     // 1. Strict Login Gate on Landing Page + Motivational Clips + Micro-Demo
     await expect(
       page.getByRole('heading', { name: /Study Smarter\. Track Progress\. Dominate Academics\./i })

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Flame, Play, Volume2, VolumeX } from 'lucide-react';
 
-const CLIPS = [
+export const MOTIVATIONAL_CLIPS = [
   {
     id: 'clip-1',
     title: 'Get Back Up',
@@ -98,7 +98,7 @@ export function MotivationalClipsStrip({ compact = false, darkSurface = false })
       </div>
 
       <div className="clips-grid">
-        {CLIPS.map((clip) => {
+        {MOTIVATIONAL_CLIPS.map((clip) => {
           const isPlaying = activeClipId === clip.id;
           return (
             <div

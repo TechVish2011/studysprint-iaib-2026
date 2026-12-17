@@ -18,6 +18,7 @@ import {
   registerAccount,
 } from '../services/auth';
 import { StudySprintLogo } from '../components/common/StudySprintLogo';
+import { IntroFlow } from '../components/landing/IntroFlow';
 import { MotivationalClipsStrip } from '../components/media/MotivationalClipsStrip';
 import { ParticleBackground } from '../components/landing/ParticleBackground';
 
@@ -47,6 +48,20 @@ const FEATURES = [
 ];
 
 export function LandingPage({ onAuthSuccess }) {
+  const [introDone, setIntroDone] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (new URLSearchParams(window.location.search).get('skipIntro') === '1') return true;
+    return window.sessionStorage.getItem('studysprint_intro_seen') === '1';
+  });
+
+  const completeIntro = () => {
+    try {
+      window.sessionStorage.setItem('studysprint_intro_seen', '1');
+    } catch {
+      // ignore storage errors
+    }
+    setIntroDone(true);
+  };
   const [authTab, setAuthTab] = useState('signup'); // 'login' | 'signup'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -118,6 +133,10 @@ export function LandingPage({ onAuthSuccess }) {
     }
   };
 
+  if (!introDone) {
+    return <IntroFlow onComplete={completeIntro} />;
+  }
+
   return (
     <div className="landing-root">
       <ParticleBackground />
@@ -125,6 +144,14 @@ export function LandingPage({ onAuthSuccess }) {
       <header className="landing-header">
         <StudySprintLogo size={36} lightText subtitle="Learn. Compete. Improve." />
         <div className="landing-nav-actions">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            style={{ color: '#cbd5e1' }}
+            onClick={() => setIntroDone(false)}
+          >
+            Replay Intro
+          </button>
           <button
             type="button"
             className="btn btn-ghost"
