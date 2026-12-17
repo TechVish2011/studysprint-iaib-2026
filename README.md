@@ -1,132 +1,92 @@
-# StudySprint
+# StudySprint — Student Learning OS
 
-**Learn. Compete. Improve.**
+**Turn every study sprint into measurable mastery.**
 
-StudySprint is a student learning intelligence and competitive study platform built for the **Ignite AI Buildathon 2026 (IAIB 2026 — BUILD: Education)**. It runs 100% in the browser using `localStorage` with zero login, registration, or external backend dependencies.
+StudySprint is a browser-first, offline-capable Student Learning OS combining rolling 7-day study analytics, Focus Shield distraction blocking, SM-2 spaced-repetition flashcards, a personal Study Diary & Kanban Task Manager, 4 personalized AI Study Bots, and real-user competitive leagues.
 
----
-
-## 1. Project Introduction
-
-Students often track raw hours without understanding *which* subjects are falling behind, *how* confident they feel on specific topics, or *how* consistent their daily habits are. StudySprint transforms plain session logging into actionable academic intelligence paired with motivating, fair competitive progression.
-
-## 2. Problem Statement
-
-Students preparing for exams need a fast, zero-friction tool to record study sessions, monitor rolling 7-day study targets, detect neglected or low-confidence subjects early, and stay motivated over multi-week periods—without complex account onboarding or unhealthy marathon-study incentives.
-
-## 3. Solution Overview
-
-StudySprint combines:
-- **Personal Academic Tracking (F1–F6):** Validated session logging, persistent browser history, full edit/delete with instant recalculation, multi-filter search, rolling 7-day goal analytics, and dynamic date-aware smart alerts.
-- **Academic Intelligence:** Weakness Radar, Week-over-Week comparisons, Study Streaks, practical Recovery Mode planning, and an interactive What-If Schedule Simulator.
-- **Fair Competitive Learning:** Capped daily XP (`20 XP`/session up to 4/day + daily goal, challenge, consistency, and milestone bonuses), 6 Ranked Leagues (`Bronze` → `Master`), Weekly Challenges, Achievements, and clearly labelled Demonstration Leaderboards (Global, Friends, and School Teams).
+**Live Production App:** https://studysprint-sand.vercel.app
 
 ---
 
-## 4. Complete Feature List
+## Key Modules & Capabilities
 
-- **Overview Command Centre:** Personal KPIs (Last 7 days total, remaining time, live competitive rank, weakest subject), Smart Alerts, Recharts activity & confidence visualizations, leaderboard & challenge previews, and recent activity.
-- **My Learning:** Weakness Radar, Recovery Mode (splits remaining weekly hours across sustainable daily blocks), and interactive What-If Schedule Simulator.
-- **Study Sessions (F1–F4):** Validated form (impossible/future date rejection, positive integer minutes, 1–5 confidence picker, duplicate prevention), optional Focus Timer stopwatch, and searchable/filterable History with Edit Modal and Confirmed Delete.
-- **Analytics:** 7-day and 14-day daily trends, 7-day vs all-time subject distribution, confidence comparison chart, week-over-week delta, study streaks, and full Subject Intelligence table.
-- **Competition Arena & Leaderboards:** Ranked Leagues (`Bronze`, `Silver`, `Gold`, `Platinum`, `Diamond`, `Master`), Fair Scoring breakdown, Friends Arena, School Competitions, Top-3 Podium, Weekly vs All-Time standings, and search/league filters.
-- **Challenges & Achievements:** Dynamic weekly quests and unlockable badges driven directly by saved session records.
-- **Settings:** Local display name & school label, weekly study-hours target, custom subject manager, optional exam countdown, fictional demo session loader, and full browser-storage reset.
-
----
-
-## 5. Screenshots
-
-> Deployed live preview and captured screenshots can be placed in `docs/screenshots/`:
-> - `Overview` (Desktop & Mobile)
-> - `Study Sessions` (Logger + Searchable History)
-> - `My Learning` (Recovery Mode & What-If Simulator)
-> - `Competition Arena & Leaderboards`
+| Module | What It Delivers |
+|---|---|
+| **4-Step Welcome Experience** | Split-screen StudySprint intro with vertical focus reel (`IntroFlow.jsx`), brand reveal, optional 36s narrated walkthrough, and private account login gate. |
+| **Command Centre (`Overview`)** | Rolling 7-day study hours, weekly target progress, remaining time, weakest subject radar, dynamic neglected-subject & goal alerts, and `⌘K` / `Ctrl+K` Command Palette. |
+| **Study Sessions & Focus Shield** | Full CRUD session logging with validation, duplicate prevention, offline Web Audio Focus Studio (`brown`, `rain`, `pulse`), and **Focus Shield App Blocker** (`FocusModePanel.jsx`). |
+| **Android App & App Blocker (`android-app/`)** | Native Android Kotlin WebView + `AccessibilityService` (`FocusBlockerService.kt`) that blocks distracting apps (`Instagram`, `YouTube`, `WhatsApp`, `Snapchat`, etc.) during active sprints, plus PWA install (`manifest.webmanifest`). |
+| **Diary & Task Manager (`DiaryAndTasks`)** | Priority tasks with **List View** and **Kanban Board** (`To Do`, `Doing`, `Done`), plus daily mood & reflection journaling. |
+| **My Learning (`MyLearning`)** | **4 Personalized AI Bots** (Planner, Concept Tutor, Exam Strategist, Diary & Habit) with 1-click `+ Add to Tasks` & `Start 25m Sprint` actions, plus **SM-2 Spaced Repetition Flashcards**. |
+| **Analytics (`Analytics`)** | 7-day & 14-day trends, subject time & confidence charts, **12-Week Focus Heatmap**, **5-Axis Learning DNA Radar**, Recovery Mode, and What-If Simulator. |
+| **Competition Arena & Leaderboards** | Fair daily-capped XP scoring, Bronze → Master league progression, weekly challenges, achievement badges, and real registered student standings (zero fake demo profiles). |
+| **Interactive Tutorial & Explain Mode** | Step-by-step guided tour, narrated live walkthrough (`public/studysprint-tutorial.mp4`), and **Explain Any Button (`?`)** hover mode. |
 
 ---
 
-## 6. Tech Stack
+## Tech Stack & Architecture
 
-- **Frontend:** React 19, Vite 6, JavaScript (ES Modules), Modern CSS with custom design tokens
-- **Visualizations:** Recharts
-- **Icons:** Lucide React
-- **Persistence:** Browser `localStorage` (`studysprint_sessions_v1`, `studysprint_settings_v1`)
-- **Testing & Quality:** Node built-in test runner (`node --test`), Playwright, ESLint
+- **Frontend:** React 19, Vite 6, Recharts, Lucide React, Modern CSS (`Light` & `Dark` themes, `100dvh` mobile support)
+- **Persistence:** Client-side `localStorage` with schema versioning (`schemaVersion: 3`), malformed-storage recovery, and JSON backup export
+- **Mobile / Android:** PWA (`public/manifest.webmanifest`) + native Kotlin `AccessibilityService` project (`android-app/`) + GitHub Actions APK build workflow (`.github/workflows/build-apk.yml`)
+- **Testing & QA:** Node built-in unit tests (`tests/calculations.test.mjs`), ESLint, and Playwright E2E (`tests/studysprint.spec.js`)
+
+```text
+├── android-app/                  # Native Android WebView + AccessibilityService app blocker
+├── .github/workflows/            # Automated Android APK CI build workflow
+├── docs/                         # Multi-AI audit, offload log, and quality report
+├── output/                       # Standalone student motivational video
+├── public/
+│   ├── clips/                    # 4 motivational sprint reels + posters
+│   ├── manifest.webmanifest      # Installable Android/Desktop PWA manifest
+│   └── studysprint-tutorial.mp4  # Narrated live walkthrough (36.79s)
+├── scripts/                      # Walkthrough & motivational video generation scripts
+├── src/
+│   ├── components/               # AI bots, charts, focus shield, intro flow, flashcards
+│   ├── hooks/                    # Centralized state & derived calculations (useStudySprint)
+│   ├── pages/                    # Overview, MyLearning, StudySessions, DiaryAndTasks, Analytics, Arena, Leaderboards, Settings
+│   ├── services/                 # Storage, calculations, alerts, scoring, SM-2 flashcards, Web Audio
+│   └── utils/                    # Local date utilities & input validation
+└── tests/                        # Unit tests & Playwright E2E suite
+```
 
 ---
 
-## 7. Installation Instructions
+## Local Development & Verification
 
 ```bash
+# Install dependencies
 npm install
-```
 
-*(Note: On Windows environments with Application Control policies blocking native Rollup `.node` binaries, `package.json` uses `@rollup/wasm-node` cleanly out of the box.)*
-
----
-
-## 8. Local Development Instructions
-
-```bash
-npm run dev
-```
-
-Run automated tests and linter:
-
-```bash
+# Run unit tests
 npm run test:unit
+
+# Lint codebase
 npm run lint
-npm run test:e2e
-```
 
----
-
-## 9. Build Instructions
-
-```bash
+# Run production build
 npm run build
+
+# Run Playwright E2E tests
+npx playwright test
 ```
 
-Static production assets are output to `dist/` and can be previewed locally with:
+### Building the Android Focus Shield APK
 
-```bash
-npm run preview
-```
-
----
-
-## 10. Browser-Storage Explanation
-
-- All study sessions (`id`, `date`, `subject`, `topic`, `minutes`, `confidence`, `createdAt`, `updatedAt`) and settings (`studentName`, `schoolName`, `weeklyGoalHours`, `subjects`, `examCountdown`) persist locally in `localStorage`.
-- On startup, `src/services/storage.js` validates every stored item and recovers gracefully from malformed or corrupted JSON without crashing, informing the user via a dismissible notice.
-- All rolling 7-day calculations use local calendar dates (`YYYY-MM-DD`) via `src/utils/dates.js` to avoid UTC off-by-one shifts.
+The native Android app blocker source lives in `android-app/`. Because it uses Android's `AccessibilityService` + Gradle:
+- Trigger the **Build StudySprint Android APK** workflow in GitHub Actions (`.github/workflows/build-apk.yml`), or open `android-app/` in Android Studio and run **Build → Build APK(s)**.
+- Place the compiled APK at `public/downloads/StudySprint-FocusShield.apk` to enable 1-click APK downloads directly from the StudySprint Focus Shield panel.
 
 ---
 
-## 11. Demo-Data Explanation
+## Documentation & Quality Reports
 
-- **Personal History Separation:** Fresh sessions start with empty personal study history so real user analytics are never mixed with fictional records unless the user explicitly clicks **Load Demo Study Sessions**.
-- **Fictional Competition Profiles:** Global, Friends, and School standings in `src/services/competition.js` use clearly labelled fictional demonstration students alongside the user's real, live-computed XP and rank.
-
----
-
-## 12. Tools & AI Assistance Disclosure
-
-- **Libraries & Frameworks:** React, Vite, Recharts, Lucide React, ESLint, Playwright.
-- **Development & AI Tools:** Antigravity IDE / Gemini (architecture, implementation, unit & E2E verification), `graphify` (codebase dependency mapping), and Vercel CLI (static deployment).
-- **Runtime AI Usage:** Zero runtime AI API calls or external paid APIs are used by the application itself; it operates 100% offline once loaded.
+- [Multi-AI Audit (`docs/VISHNUS-MIND-AUDIT.md`)](docs/VISHNUS-MIND-AUDIT.md)
+- [OpenCode Offload Log (`docs/OFFLOAD-EXECUTION.md`)](docs/OFFLOAD-EXECUTION.md)
+- [Independent Agent-as-Judge Quality Report (`docs/FINAL-QUALITY-REPORT.md`)](docs/FINAL-QUALITY-REPORT.md)
 
 ---
 
-## 13. Known Limitations
+## AI & Tooling Disclosure
 
-- **Single-Browser Persistence:** Without a backend or account system, study logs and XP stay local to the current browser profile and device.
-- **Simulated Multiplayer:** Leaderboards, Friends Arena, and School teams represent demonstration rankings rather than live networked students.
-
----
-
-## 14. Future Development Possibilities
-
-- Optional backend sync (e.g., Supabase / Postgres + OAuth) replacing `src/services/competition.js` without rewriting UI components.
-- JSON/CSV export & import for cross-device backup.
-- Spaced-repetition calendar scheduling and Pomodoro audio notifications.
+Built by Vishnu for **Ignite AI Buildathon (IAIB) 2026** using React, Vite, Recharts, Lucide, Playwright, FFmpeg, Edge TTS, and AI-assisted engineering workflows (Antigravity, ChatGPT, Gemini, Arena.ai). All analytics, XP, and leaderboard calculations run deterministically on real user records stored in the browser.

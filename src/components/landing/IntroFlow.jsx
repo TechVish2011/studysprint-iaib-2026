@@ -3,6 +3,7 @@ import {
   ArrowRight,
   FastForward,
   PlayCircle,
+  Shield,
   Sparkles,
   Volume2,
   VolumeX,
@@ -15,7 +16,7 @@ const STEPS = ['edit', 'brand', 'tutorial'];
 
 export function IntroFlow({ onComplete }) {
   const [stage, setStage] = useState('edit'); // 'edit' | 'brand' | 'tutorial'
-  const [clipIndex, setClipIndex] = useState(() =>
+  const [clipIndex] = useState(() =>
     Math.floor(Math.random() * MOTIVATIONAL_CLIPS.length)
   );
   const [muted, setMuted] = useState(true);
@@ -31,7 +32,7 @@ export function IntroFlow({ onComplete }) {
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const timer = window.setTimeout(() => {
       setStage('tutorial');
-    }, reduced ? 900 : 2400);
+    }, reduced ? 800 : 2100);
     return () => window.clearTimeout(timer);
   }, [stage]);
 
@@ -40,7 +41,7 @@ export function IntroFlow({ onComplete }) {
       editVideoRef.current.muted = muted;
       editVideoRef.current.play().catch(() => {});
     }
-  }, [stage, clipIndex, muted]);
+  }, [stage, muted]);
 
   const activeStepIdx = STEPS.indexOf(stage);
 
@@ -50,7 +51,7 @@ export function IntroFlow({ onComplete }) {
 
       <div className="intro-flow-topbar">
         <div className="intro-step-dots" aria-label="Intro progress">
-          {['01 · Sprint Edit', '02 · StudySprint', '03 · Tutorial', '04 · Sign In'].map(
+          {['01 · Intro', '02 · StudySprint', '03 · Tutorial', '04 · Sign In'].map(
             (label, idx) => (
               <span
                 key={label}
@@ -75,45 +76,61 @@ export function IntroFlow({ onComplete }) {
 
       <div className="intro-flow-center">
         {stage === 'edit' && (
-          <div className="intro-stage-card intro-edit-card">
-            <div className="intro-edit-header">
-              <div>
-                <span className="intro-eyebrow">
-                  <Sparkles size={13} />
-                  {currentClip.tag} · Sprint Mindset
+          <div className="intro-stage-card intro-split-card">
+            <div className="intro-split-copy">
+              <StudySprintLogo size={42} lightText subtitle="Student Learning OS" />
+
+              <span className="intro-eyebrow">
+                <Sparkles size={13} />
+                {currentClip.tag} · Built for Deep Focus
+              </span>
+
+              <h1 className="intro-split-title">
+                Stop studying blind. Turn every sprint into measurable mastery.
+              </h1>
+
+              <p className="intro-split-desc">
+                One distraction-free workspace combining Focus Shield app blocking, 7-day
+                analytics, personal diary &amp; Kanban tasks, 4 AI study bots, and real-user
+                leagues.
+              </p>
+
+              <div className="intro-split-pills">
+                <span>
+                  <Shield size={13} />
+                  Focus Shield Blocker
                 </span>
-                <h2 className="intro-edit-title">{currentClip.title}</h2>
+                <span>7-Day Analytics</span>
+                <span>4 AI Bots</span>
+                <span>Real Leaderboards</span>
               </div>
 
-              <div className="intro-edit-controls">
-                <div className="intro-clip-switcher" role="group" aria-label="Switch intro edit">
-                  {MOTIVATIONAL_CLIPS.map((clip, idx) => (
-                    <button
-                      key={clip.id}
-                      type="button"
-                      className={`intro-clip-dot ${idx === clipIndex ? 'active' : ''}`}
-                      onClick={() => setClipIndex(idx)}
-                      aria-label={`Play edit ${idx + 1}: ${clip.title}`}
-                    >
-                      {idx + 1}
-                    </button>
-                  ))}
-                </div>
-
+              <div className="intro-split-actions">
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
-                  style={{ color: '#f8fafc', borderColor: 'rgba(148,163,184,0.3)' }}
-                  onClick={() => setMuted((prev) => !prev)}
-                  aria-label={muted ? 'Unmute intro edit' : 'Mute intro edit'}
+                  className="btn btn-primary btn-lg"
+                  onClick={() => setStage('brand')}
                 >
-                  {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-                  {muted ? 'Unmute' : 'Sound On'}
+                  Continue to StudySprint
+                  <ArrowRight size={17} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ color: '#cbd5e1', borderColor: 'rgba(148,163,184,0.3)' }}
+                  onClick={onComplete}
+                >
+                  Go to Login
                 </button>
               </div>
             </div>
 
-            <div className="intro-video-frame">
+            <div className="intro-phone-shell">
+              <div className="intro-phone-badge">
+                <span className="intro-live-dot" />
+                <span>Sprint Mindset · {currentClip.title}</span>
+              </div>
+
               <video
                 ref={editVideoRef}
                 key={currentClip.id}
@@ -122,23 +139,18 @@ export function IntroFlow({ onComplete }) {
                 autoPlay
                 playsInline
                 muted={muted}
-                controls
                 onEnded={() => setStage('brand')}
-                className="intro-video-el"
+                className="intro-phone-video"
               />
-            </div>
 
-            <div className="intro-stage-footer">
-              <span className="intro-hint">
-                Automatically continues to StudySprint when the edit finishes.
-              </span>
               <button
                 type="button"
-                className="btn btn-primary"
-                onClick={() => setStage('brand')}
+                className="intro-mute-fab"
+                onClick={() => setMuted((prev) => !prev)}
+                aria-label={muted ? 'Unmute intro audio' : 'Mute intro audio'}
               >
-                Continue to StudySprint
-                <ArrowRight size={16} />
+                {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                {muted ? 'Unmute' : 'Sound On'}
               </button>
             </div>
           </div>
@@ -171,14 +183,14 @@ export function IntroFlow({ onComplete }) {
                 <StudySprintLogo size={42} lightText />
                 <span className="intro-eyebrow">
                   <PlayCircle size={13} />
-                  38-SECOND LIVE WALKTHROUGH
+                  36-SECOND LIVE WALKTHROUGH
                 </span>
                 <h2 className="intro-tutorial-title">
                   Watch the quick tutorial or jump straight to login?
                 </h2>
                 <p className="intro-tutorial-desc">
-                  See how the 7-day analytics, Study Diary &amp; Kanban tasks, 4 AI Study Bots,
-                  and real-user Leaderboard work — or skip directly to your account.
+                  See how Focus Shield, 7-day analytics, Study Diary &amp; Kanban tasks, 4 AI
+                  Study Bots, and real-user Leaderboards work — or skip directly to your account.
                 </p>
 
                 <div className="intro-tutorial-actions">
