@@ -64,11 +64,11 @@ export function SubjectDistributionChart({
           layout="vertical"
           margin={{ top: 4, right: 16, left: 10, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" horizontal={false} />
           <XAxis
             type="number"
-            tick={{ fontSize: 12, fill: '#64748b' }}
-            axisLine={{ stroke: '#e2e8f0' }}
+            tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
+            axisLine={{ stroke: 'var(--border-subtle)' }}
             tickLine={false}
             unit="m"
           />
@@ -76,7 +76,7 @@ export function SubjectDistributionChart({
             type="category"
             dataKey="subject"
             width={112}
-            tick={{ fontSize: 12, fill: '#334155' }}
+            tick={{ fontSize: 12, fill: 'var(--text-secondary)' }}
             axisLine={false}
             tickLine={false}
           />

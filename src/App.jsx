@@ -330,6 +330,28 @@ export function App() {
             a.click();
             URL.revokeObjectURL(url);
           }}
+          onImportBackup={(payload) => {
+            if (!payload || typeof payload !== 'object' || !Array.isArray(payload.sessions)) {
+              return false;
+            }
+            const uid = activeUser?.id;
+            if (!uid) return false;
+            window.localStorage.setItem(`studysprint_sessions_v2_${uid}`, JSON.stringify(payload.sessions));
+            if (payload.settings) {
+              window.localStorage.setItem(`studysprint_settings_v2_${uid}`, JSON.stringify(payload.settings));
+            }
+            if (Array.isArray(payload.tasks)) {
+              window.localStorage.setItem(`studysprint_tasks_v2_${uid}`, JSON.stringify(payload.tasks));
+            }
+            if (Array.isArray(payload.diaryEntries)) {
+              window.localStorage.setItem(`studysprint_diary_v2_${uid}`, JSON.stringify(payload.diaryEntries));
+            }
+            if (Array.isArray(payload.flashcards)) {
+              window.localStorage.setItem(`studysprint_flashcards_v2_${uid}`, JSON.stringify(payload.flashcards));
+            }
+            window.location.reload();
+            return true;
+          }}
           onClearAllData={clearAllData}
         />
       )}

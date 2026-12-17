@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Download, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { validateSubjectName, validateWeeklyGoal } from '../utils/validation';
 
@@ -13,8 +13,10 @@ export function Settings({
   onResetSubjects,
   onUpdateExamCountdown,
   onExportBackup,
+  onImportBackup,
   onClearAllData,
 }) {
+  const [importError, setImportError] = useState('');
   const [studentName, setStudentName] = useState(settings.studentName || 'Alex Morgan');
   const [schoolName, setSchoolName] = useState(settings.schoolName || 'Summit Prep');
   const [profileSaved, setProfileSaved] = useState(false);
@@ -363,6 +365,32 @@ export function Settings({
               Export JSON Backup
             </button>
           )}
+          {onImportBackup && (
+            <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+              <Upload size={16} />
+              Import JSON Backup
+              <input
+                type="file"
+                accept="application/json,.json"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    try {
+                      const parsed = JSON.parse(String(reader.result || '{}'));
+                      const ok = onImportBackup(parsed);
+                      if (!ok) setImportError('Invalid StudySprint JSON backup file.');
+                    } catch {
+                      setImportError('Could not parse JSON backup file.');
+                    }
+                  };
+                  reader.readAsText(file);
+                }}
+              />
+            </label>
+          )}
           <button
             type="button"
             className="btn btn-danger"
@@ -372,6 +400,9 @@ export function Settings({
             Reset Account Data
           </button>
         </div>
+        {importError && (
+          <p className="field-error" style={{ marginTop: 10 }}>{importError}</p>
+        )}
       </div>
 
       <ConfirmModal

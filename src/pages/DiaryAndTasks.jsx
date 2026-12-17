@@ -207,7 +207,7 @@ export function DiaryAndTasks({
                 { key: 'doing', label: 'Doing' },
                 { key: 'done', label: 'Done' },
               ].map((col) => {
-                const colTasks = tasks.filter((t) => {
+                const colTasks = filteredTasks.filter((t) => {
                   const st = t.status || (t.completed ? 'done' : 'todo');
                   return st === col.key;
                 });
