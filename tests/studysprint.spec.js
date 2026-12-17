@@ -37,11 +37,10 @@ test.describe('StudySprint Full Platform Verification', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: /Skip to Login/i }).first().click();
 
-    // 1. Strict Login Gate on Landing Page + Motivational Clips + Micro-Demo
+    // 1. Strict Login Gate on Landing Page + Micro-Demo
     await expect(
       page.getByRole('heading', { name: /Study Smarter\. Track Progress\. Dominate Academics\./i })
     ).toBeVisible();
-    await expect(page.getByText('Sprint Momentum Reels')).toBeVisible();
     await expect(page.getByTestId('kpi-weekly-total')).toHaveCount(0);
 
     // 2. Create Student Account -> Student Profile Onboarding

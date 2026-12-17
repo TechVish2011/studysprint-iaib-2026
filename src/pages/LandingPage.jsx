@@ -19,7 +19,6 @@ import {
 } from '../services/auth';
 import { StudySprintLogo } from '../components/common/StudySprintLogo';
 import { IntroFlow } from '../components/landing/IntroFlow';
-import { MotivationalClipsStrip } from '../components/media/MotivationalClipsStrip';
 import { ParticleBackground } from '../components/landing/ParticleBackground';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
@@ -381,8 +380,6 @@ export function LandingPage({ onAuthSuccess }) {
             );
           })}
         </section>
-
-        <MotivationalClipsStrip darkSurface />
 
         <section className="landing-footer-strip">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

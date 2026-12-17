@@ -13,6 +13,7 @@ import {
 import { startAmbientSound, stopAmbientSound } from '../services/ambientAudio';
 import { ConfidenceBadge } from '../components/common/ConfidenceBadge';
 import { EmptyState } from '../components/common/EmptyState';
+import { FocusModePanel } from '../components/focus/FocusModePanel';
 import { SessionForm } from '../components/forms/SessionForm';
 import { formatDuration } from '../services/calculations';
 import { addDaysISO, formatDisplayDate, getTodayISO } from '../utils/dates';
@@ -235,6 +236,19 @@ export function StudySessions({
           </div>
         </div>
       </div>
+
+      <FocusModePanel
+        subjectList={subjects}
+        onSprintComplete={({ subject, minutes }) => {
+          onAddSession({
+            date: getTodayISO(),
+            subject,
+            topic: 'Focus Shield Locked Sprint',
+            minutes,
+            confidence: 4,
+          });
+        }}
+      />
 
       <div className="card">
         <div className="card-header">

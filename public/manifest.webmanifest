@@ -1,0 +1,17 @@
+{
+  "name": "StudySprint — Student Learning OS",
+  "short_name": "StudySprint",
+  "description": "Turn study sessions into smarter decisions with Focus Shield, 7-day analytics, Diary & Kanban Tasks, and AI Study Bots.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
