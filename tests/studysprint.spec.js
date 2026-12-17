@@ -29,7 +29,7 @@ test.describe('StudySprint Full Platform Verification', () => {
 
     // 1. Strict Login Gate on Landing Page
     await expect(
-      page.getByRole('heading', { name: /Turn every study sprint into measurable mastery/i })
+      page.getByRole('heading', { name: /Study Smarter\. Track Progress\. Dominate Academics\./i })
     ).toBeVisible();
     await expect(page.getByTestId('kpi-weekly-total')).toHaveCount(0);
 
@@ -159,7 +159,7 @@ test.describe('StudySprint Full Platform Verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator('.sidebar').getByRole('button', { name: 'Sign Out' }).click();
     await expect(
-      page.getByRole('heading', { name: /Turn every study sprint into measurable mastery/i })
+      page.getByRole('heading', { name: /Study Smarter\. Track Progress\. Dominate Academics\./i })
     ).toBeVisible();
 
     expect(consoleErrors).toEqual([]);

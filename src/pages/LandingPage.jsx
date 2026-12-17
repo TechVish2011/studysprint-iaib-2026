@@ -9,7 +9,6 @@ import {
   Lock,
   NotebookPen,
   PlayCircle,
-  ShieldCheck,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -52,7 +51,6 @@ export function LandingPage({ onAuthSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [googleHint, setGoogleHint] = useState('');
   const [showVideoModal, setShowVideoModal] = useState(false);
 
   const googleBtnRef = useRef(null);
@@ -142,29 +140,29 @@ export function LandingPage({ onAuthSuccess }) {
           <div className="landing-hero-copy">
             <span className="landing-pill">
               <Sparkles size={14} />
-              IAIB 2026 · Student Learning OS
+              YOUR PERSONAL LEARNING OS
             </span>
             <h1 className="landing-h1">
-              Turn every study sprint into measurable mastery.
+              Study Smarter. Track Progress. Dominate Academics.
             </h1>
             <p className="landing-lead">
-              A focused, distraction-free workspace combining rolling 7-day analytics, a personal
-              study diary &amp; task manager, interactive button-by-button tutorials, and personalised
-              AI study bots.
+              Everything you need to level up your learning, in one place. Track your growth,
+              organise your study life, get personalised AI guidance, and compete with real
+              students.
             </p>
 
             <div className="landing-highlights">
               <span>
                 <CheckCircle2 size={15} color="#34d399" />
-                Sign-in required — your data stays isolated to your account
+                7-Day Analytics &amp; Personal Study Diary
               </span>
               <span>
                 <CheckCircle2 size={15} color="#34d399" />
-                Zero fake demo logs or fictional leaderboard profiles
+                4 Personalised AI Bots, One Study OS
               </span>
               <span>
                 <CheckCircle2 size={15} color="#34d399" />
-                Interactive Guided Tour &amp; &ldquo;Explain Any Button&rdquo; mode
+                Real Student Leaderboards. Real Progress.
               </span>
             </div>
 
@@ -279,31 +277,13 @@ export function LandingPage({ onAuthSuccess }) {
               </button>
             </form>
 
-            <div className="auth-divider">
-              <span>or</span>
-            </div>
-
-            {GOOGLE_CLIENT_ID ? (
-              <div ref={googleBtnRef} style={{ display: 'flex', justifyContent: 'center' }} />
-            ) : (
-              <div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ width: '100%' }}
-                  onClick={() =>
-                    setGoogleHint(
-                      'Google OAuth is wired via Google Identity Services. Set VITE_GOOGLE_CLIENT_ID in Vercel Environment Variables to enable one-tap Google Sign-In.'
-                    )
-                  }
-                >
-                  <ShieldCheck size={16} />
-                  Continue with Google
-                </button>
-                {googleHint && (
-                  <p style={{ fontSize: 12, color: '#475569', marginTop: 8 }}>{googleHint}</p>
-                )}
-              </div>
+            {GOOGLE_CLIENT_ID && (
+              <>
+                <div className="auth-divider">
+                  <span>or</span>
+                </div>
+                <div ref={googleBtnRef} style={{ display: 'flex', justifyContent: 'center' }} />
+              </>
             )}
           </div>
         </section>
@@ -326,12 +306,12 @@ export function LandingPage({ onAuthSuccess }) {
         <section className="landing-footer-strip">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Compass size={16} color="#a5b4fc" />
-            <span>Built for Ignite AI Buildathon 2026</span>
+            <span>Created by Vishnu · StudySprint Learning OS</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <span>
               <BookOpen size={14} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
-              Offline-ready local persistence
+              Private account persistence
             </span>
             <span>
               <Award size={14} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
