@@ -11,6 +11,8 @@ export function AICoachCard({
   recoveryPlan,
   tasks = [],
   diaryEntries = [],
+  onQuickAddTask = null,
+  onQuickStartSprint = null,
 }) {
   const [selectedBotId, setSelectedBotId] = useState(AI_BOTS[0].id);
   const [loading, setLoading] = useState(false);
@@ -136,6 +138,38 @@ export function AICoachCard({
           }}
         >
           {response.reply}
+          {(onQuickAddTask || onQuickStartSprint) && (
+            <div className="header-actions" style={{ marginTop: 10 }}>
+              {onQuickAddTask && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    onQuickAddTask({
+                      title: `Revise ${weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Core Subject'}`,
+                      subject: weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Mathematics',
+                      priority: 'High',
+                    })
+                  }
+                >
+                  + Add to Tasks
+                </button>
+              )}
+              {onQuickStartSprint && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() =>
+                    onQuickStartSprint(
+                      weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || ''
+                    )
+                  }
+                >
+                  Start 25m Sprint
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

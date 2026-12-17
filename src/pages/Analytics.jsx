@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { ConfidenceBySubjectChart } from '../components/charts/ConfidenceBySubjectChart';
 import { DailyTrendChart } from '../components/charts/DailyTrendChart';
+import { FocusHeatmap } from '../components/charts/FocusHeatmap';
 import { SubjectDistributionChart } from '../components/charts/SubjectDistributionChart';
 import { EmptyState } from '../components/common/EmptyState';
 import { formatDuration } from '../services/calculations';
@@ -142,6 +143,16 @@ export function Analytics({
                 mode={subjectRange}
               />
             </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <h2 className="card-title">12-Week Focus Consistency Heatmap</h2>
+                <p className="card-subtitle">Daily study intensity across the last 84 local days</p>
+              </div>
+            </div>
+            <FocusHeatmap sessions={sessions} />
           </div>
 
           <div className="card">

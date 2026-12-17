@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Search, Trophy, Users } from 'lucide-react';
 import { EmptyState } from '../components/common/EmptyState';
+import { MotivationalClipsStrip } from '../components/media/MotivationalClipsStrip';
 import { formatDuration } from '../services/calculations';
 import { LEAGUES } from '../services/scoring';
 
@@ -73,6 +74,8 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
           </div>
         </div>
       )}
+
+      <MotivationalClipsStrip compact />
 
       <div className="podium-grid" aria-label="Top three podium">
         {podium.map((entry, idx) => (

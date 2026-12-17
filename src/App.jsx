@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Award, X } from 'lucide-react';
 import { AuthModal } from './components/auth/AuthModal';
+import { CommandPalette } from './components/common/CommandPalette';
 import { ConfirmModal } from './components/common/ConfirmModal';
 import { SessionEditModal } from './components/history/SessionEditModal';
 import { AppShell } from './components/layout/AppShell';
@@ -18,18 +19,38 @@ import { Overview } from './pages/Overview';
 import { Settings } from './pages/Settings';
 import { StudySessions } from './pages/StudySessions';
 import { getActiveUser, logoutAccount } from './services/auth';
+import { getTodayISO } from './utils/dates';
 
 export function App() {
   const [activeUser, setActiveUser] = useState(() => getActiveUser());
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [explainMode, setExplainMode] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setTheme] = useState(() => window.localStorage.getItem('studysprint_theme') || 'light');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    window.localStorage.setItem('studysprint_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const handleKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
 
   const {
     sessions,
     settings,
     diaryEntries,
     tasks,
+    flashcards,
     corruptionNotice,
     dismissCorruptionNotice,
     unlockedToast,
@@ -61,9 +82,13 @@ export function App() {
     updateExamCountdown,
     addTask,
     toggleTask,
+    updateTaskStatus,
     deleteTask,
     addDiaryEntry,
     deleteDiaryEntry,
+    addFlashcard,
+    reviewFlashcardById,
+    deleteFlashcard,
     clearAllData,
   } = useStudySprint(activeUser);
 
@@ -114,6 +139,9 @@ export function App() {
       explainMode={explainMode}
       onToggleExplainMode={() => setExplainMode((prev) => !prev)}
       onOpenGuide={() => setGuideOpen(true)}
+      onOpenCommandPalette={() => setPaletteOpen(true)}
+      theme={theme}
+      onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
       onLogout={() => {
         logoutAccount();
         setActiveUser(null);
@@ -185,6 +213,7 @@ export function App() {
           onRequestDelete={setDeletingSession}
           onOpenOnboarding={() => setOnboardingOpen(true)}
           onOpenGuide={() => setGuideOpen(true)}
+          onQuickAddTask={(taskObj) => addTask({ ...taskObj, dueDate: getTodayISO() })}
         />
       )}
 
@@ -194,6 +223,7 @@ export function App() {
           settings={settings}
           diaryEntries={diaryEntries}
           tasks={tasks}
+          flashcards={flashcards}
           weeklyProgress={weeklyProgress}
           weakestSubject={weakestSubject}
           alerts={alerts}
@@ -201,6 +231,10 @@ export function App() {
           subjectBreakdown={subjectBreakdown}
           recoveryPlan={recoveryPlan}
           onLogSubject={handleLogSubject}
+          onQuickAddTask={(taskObj) => addTask({ ...taskObj, dueDate: getTodayISO() })}
+          onAddFlashcard={addFlashcard}
+          onReviewFlashcard={reviewFlashcardById}
+          onDeleteFlashcard={deleteFlashcard}
           onNavigate={handleNavigate}
         />
       )}
@@ -223,9 +257,11 @@ export function App() {
           diaryEntries={diaryEntries}
           onAddTask={addTask}
           onToggleTask={toggleTask}
+          onUpdateTaskStatus={updateTaskStatus}
           onDeleteTask={deleteTask}
           onAddDiaryEntry={addDiaryEntry}
           onDeleteDiaryEntry={deleteDiaryEntry}
+          onStartSprintFromTask={handleLogSubject}
         />
       )}
 
@@ -276,6 +312,24 @@ export function App() {
           onRemoveSubject={removeSubject}
           onResetSubjects={resetSubjects}
           onUpdateExamCountdown={updateExamCountdown}
+          onExportBackup={() => {
+            const payload = {
+              schemaVersion: 3,
+              exportedAt: new Date().toISOString(),
+              settings,
+              sessions,
+              tasks,
+              diaryEntries,
+              flashcards,
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `studysprint-backup-${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
           onClearAllData={clearAllData}
         />
       )}
@@ -319,6 +373,15 @@ export function App() {
         onToggleExplainMode={() => setExplainMode((prev) => !prev)}
         onNavigate={handleNavigate}
         onClose={() => setGuideOpen(false)}
+      />
+
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={handleNavigate}
+        onOpenGuide={() => setGuideOpen(true)}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        theme={theme}
       />
     </AppShell>
   );

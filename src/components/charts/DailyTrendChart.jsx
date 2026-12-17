@@ -47,7 +47,7 @@ export function DailyTrendChart({ data, emptyAction }) {
   }
 
   return (
-    <div className="chart-box">
+    <div className="chart-box" role="img" aria-label="Daily study activity bar chart">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: -14, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />

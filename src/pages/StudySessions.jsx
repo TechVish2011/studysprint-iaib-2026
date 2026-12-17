@@ -8,7 +8,9 @@ import {
   Search,
   Timer,
   Trash2,
+  Volume2,
 } from 'lucide-react';
+import { startAmbientSound, stopAmbientSound } from '../services/ambientAudio';
 import { ConfidenceBadge } from '../components/common/ConfidenceBadge';
 import { EmptyState } from '../components/common/EmptyState';
 import { SessionForm } from '../components/forms/SessionForm';
@@ -29,10 +31,21 @@ export function StudySessions({
   onEditSession,
   onRequestDelete,
 }) {
-  // Focus timer state
+  // Focus timer & ambient audio state
   const [timerRunning, setTimerRunning] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [appliedMinutes, setAppliedMinutes] = useState('');
+  const [ambientMode, setAmbientMode] = useState('off');
+
+  useEffect(() => {
+    return () => stopAmbientSound();
+  }, []);
+
+  const handleAmbientChange = (mode) => {
+    setAmbientMode(mode);
+    if (mode === 'off') stopAmbientSound();
+    else startAmbientSound(mode);
+  };
 
   // History filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -186,6 +199,30 @@ export function StudySessions({
             >
               Use {elapsedMinutes} min
             </button>
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 14, marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+              <Volume2 size={15} color="var(--accent)" />
+              Focus Studio Soundscape (Offline Web Audio)
+            </div>
+            <div className="preset-row">
+              {[
+                { id: 'off', label: 'Off' },
+                { id: 'brown', label: 'Brown Noise' },
+                { id: 'rain', label: 'Soft Rain' },
+                { id: 'pulse', label: 'Focus Pulse' },
+              ].map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`preset-chip ${ambientMode === s.id ? 'active' : ''}`}
+                  onClick={() => handleAmbientChange(s.id)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 14, fontSize: 13, color: 'var(--text-secondary)' }}>

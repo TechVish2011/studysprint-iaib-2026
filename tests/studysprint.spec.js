@@ -27,10 +27,11 @@ test.describe('StudySprint Full Platform Verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    // 1. Strict Login Gate on Landing Page
+    // 1. Strict Login Gate on Landing Page + Motivational Clips + Micro-Demo
     await expect(
       page.getByRole('heading', { name: /Study Smarter\. Track Progress\. Dominate Academics\./i })
     ).toBeVisible();
+    await expect(page.getByText('Sprint Momentum Reels')).toBeVisible();
     await expect(page.getByTestId('kpi-weekly-total')).toHaveCount(0);
 
     // 2. Create Student Account -> Student Profile Onboarding
@@ -61,16 +62,29 @@ test.describe('StudySprint Full Platform Verification', () => {
     await expect(page.getByText(/Button Explainer:/i)).toBeVisible();
     await page.getByRole('button', { name: 'Exit Explain Mode' }).click();
 
-    // 5. Diary & Task Manager
+    // 5. Diary & Task Manager + Kanban toggle
     await page.locator('.sidebar').getByRole('button', { name: 'Diary & Tasks', exact: true }).click();
     await page.locator('#task-title-input').fill('Finish Trigonometry Sheet');
     await page.getByRole('button', { name: 'Add Task' }).click();
     await expect(page.getByText('Finish Trigonometry Sheet')).toBeVisible();
+    await page.getByRole('button', { name: 'Kanban Board' }).click();
+    await expect(page.getByText('To Do (1)')).toBeVisible();
+    await page.getByRole('button', { name: 'List View' }).click();
     await page.getByRole('button', { name: 'Complete Finish Trigonometry Sheet' }).click();
 
     await page.locator('#diary-note').fill('Solved 20 problems with strong focus.');
     await page.getByRole('button', { name: 'Save Diary Entry' }).click();
     await expect(page.getByText('Solved 20 problems with strong focus.')).toBeVisible();
+
+    // 5b. My Learning -> Flashcards SM-2 review
+    await page.locator('.sidebar').getByRole('button', { name: 'My Learning', exact: true }).click();
+    await page.locator('#fc-front').fill('What is Newton second law?');
+    await page.locator('#fc-back').fill('F = m * a');
+    await page.getByRole('button', { name: 'Add Card' }).click();
+    await expect(page.getByText('What is Newton second law?')).toBeVisible();
+    await page.getByRole('button', { name: 'Reveal Answer' }).click();
+    await page.getByRole('button', { name: 'Good' }).click();
+    await expect(page.getByText('All Caught Up')).toBeVisible();
 
     // 6. F1: Study Sessions validation, add, duplicate prevention
     await page.locator('.sidebar').getByRole('button', { name: 'Study Sessions', exact: true }).click();

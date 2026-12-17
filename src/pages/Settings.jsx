@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Download, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { validateSubjectName, validateWeeklyGoal } from '../utils/validation';
 
@@ -12,6 +12,7 @@ export function Settings({
   onRemoveSubject,
   onResetSubjects,
   onUpdateExamCountdown,
+  onExportBackup,
   onClearAllData,
 }) {
   const [studentName, setStudentName] = useState(settings.studentName || 'Alex Morgan');
@@ -352,6 +353,16 @@ export function Settings({
         </div>
 
         <div className="header-actions">
+          {onExportBackup && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onExportBackup}
+            >
+              <Download size={16} />
+              Export JSON Backup
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-danger"

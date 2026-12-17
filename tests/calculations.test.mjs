@@ -17,6 +17,22 @@ import { calculateSprintScores, getLeagueProgress } from '../src/services/scorin
 import { evaluateWeeklyChallenges } from '../src/services/challenges.js';
 import { evaluateAchievements } from '../src/services/achievements.js';
 import { generateRecoveryPlan, runWhatIfSimulation } from '../src/services/intelligence.js';
+import { createFlashcard, getDueFlashcards, reviewFlashcard } from '../src/services/flashcards.js';
+
+test('SM-2 flashcards schedule next due dates correctly', () => {
+  const ref = '2026-12-17';
+  const card = createFlashcard({ subject: 'Physics', front: 'F = ?', back: 'm * a' });
+  assert.equal(getDueFlashcards([card], ref).length, 1);
+
+  const reviewedGood = reviewFlashcard(card, 3, ref);
+  assert.equal(reviewedGood.intervalDays, 1);
+  assert.equal(reviewedGood.dueDate, '2026-12-18');
+  assert.equal(getDueFlashcards([reviewedGood], ref).length, 0);
+
+  const reviewedAgain = reviewFlashcard(reviewedGood, 1, '2026-12-18');
+  assert.equal(reviewedAgain.repetitions, 0);
+  assert.equal(reviewedAgain.intervalDays, 1);
+});
 
 test('parseLocalDate rejects impossible calendar dates', () => {
   assert.equal(parseLocalDate('2026-02-30'), null);

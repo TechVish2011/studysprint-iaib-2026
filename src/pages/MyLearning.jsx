@@ -19,6 +19,7 @@ import {
 import { AICoachCard } from '../components/ai/AICoachCard';
 import { SmartAlertsPanel } from '../components/alerts/SmartAlertsPanel';
 import { EmptyState } from '../components/common/EmptyState';
+import { FlashcardsPanel } from '../components/learning/FlashcardsPanel';
 import { formatDuration } from '../services/calculations';
 import { runWhatIfSimulation } from '../services/intelligence';
 import { formatDisplayDate } from '../utils/dates';
@@ -34,6 +35,7 @@ export function MyLearning({
   settings,
   diaryEntries,
   tasks,
+  flashcards,
   weeklyProgress,
   weakestSubject,
   alerts,
@@ -41,6 +43,10 @@ export function MyLearning({
   subjectBreakdown,
   recoveryPlan,
   onLogSubject,
+  onQuickAddTask,
+  onAddFlashcard,
+  onReviewFlashcard,
+  onDeleteFlashcard,
   onNavigate,
 }) {
   const [simSubject, setSimSubject] = useState(
@@ -98,6 +104,16 @@ export function MyLearning({
         recoveryPlan={recoveryPlan}
         tasks={tasks}
         diaryEntries={diaryEntries}
+        onQuickAddTask={onQuickAddTask}
+        onQuickStartSprint={onLogSubject}
+      />
+
+      <FlashcardsPanel
+        subjects={settings.subjects}
+        flashcards={flashcards || []}
+        onAddFlashcard={onAddFlashcard}
+        onReviewFlashcard={onReviewFlashcard}
+        onDeleteFlashcard={onDeleteFlashcard}
       />
 
       <div className="grid-2">

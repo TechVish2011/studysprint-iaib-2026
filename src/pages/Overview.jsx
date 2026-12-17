@@ -17,6 +17,7 @@ import { AICoachCard } from '../components/ai/AICoachCard';
 import { SmartAlertsPanel } from '../components/alerts/SmartAlertsPanel';
 import { ConfidenceBySubjectChart } from '../components/charts/ConfidenceBySubjectChart';
 import { DailyTrendChart } from '../components/charts/DailyTrendChart';
+import { LearningDNACard } from '../components/charts/LearningDNACard';
 import { SubjectDistributionChart } from '../components/charts/SubjectDistributionChart';
 import { ConfidenceBadge } from '../components/common/ConfidenceBadge';
 import { EmptyState } from '../components/common/EmptyState';
@@ -46,6 +47,7 @@ export function Overview({
   onRequestDelete,
   onOpenOnboarding,
   onOpenGuide,
+  onQuickAddTask,
 }) {
   const recentSessions = sessions.slice(0, 5);
   const todayISO = getTodayISO();
@@ -214,9 +216,18 @@ export function Overview({
         recoveryPlan={recoveryPlan}
         tasks={tasks}
         diaryEntries={diaryEntries}
+        onQuickAddTask={onQuickAddTask}
+        onQuickStartSprint={onLogSubject}
       />
 
       <div className="grid-2">
+        <LearningDNACard
+          sessions={sessions}
+          tasks={tasks}
+          weeklyProgress={weeklyProgress}
+          streaks={streaks}
+          subjectBreakdown={subjectBreakdown}
+        />
         <div className="card">
           <div className="card-header">
             <div>
@@ -237,28 +248,28 @@ export function Overview({
             }
           />
         </div>
+      </div>
 
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Study Time by Subject (Last 7 Days)</h2>
-              <p className="card-subtitle">Compare effort across your subjects</p>
-            </div>
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Study Time by Subject (Last 7 Days)</h2>
+            <p className="card-subtitle">Compare effort across your subjects</p>
           </div>
-          <SubjectDistributionChart
-            subjectBreakdown={subjectBreakdown}
-            mode="week"
-            emptyAction={
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => onNavigate('sessions')}
-              >
-                Add Session
-              </button>
-            }
-          />
         </div>
+        <SubjectDistributionChart
+          subjectBreakdown={subjectBreakdown}
+          mode="week"
+          emptyAction={
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onNavigate('sessions')}
+            >
+              Add Session
+            </button>
+          }
+        />
       </div>
 
       <div className="grid-2">

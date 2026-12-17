@@ -18,6 +18,7 @@ import {
   registerAccount,
 } from '../services/auth';
 import { StudySprintLogo } from '../components/common/StudySprintLogo';
+import { MotivationalClipsStrip } from '../components/media/MotivationalClipsStrip';
 import { ParticleBackground } from '../components/landing/ParticleBackground';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
@@ -52,6 +53,10 @@ export function LandingPage({ onAuthSuccess }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [showVideoModal, setShowVideoModal] = useState(false);
+
+  // Interactive 10-second micro-demo hook
+  const [demoGoal, setDemoGoal] = useState('Boards / Finals');
+  const [demoMinutes, setDemoMinutes] = useState(45);
 
   const googleBtnRef = useRef(null);
 
@@ -175,6 +180,53 @@ export function LandingPage({ onAuthSuccess }) {
                 <PlayCircle size={16} />
                 Watch How-To-Use Video
               </button>
+            </div>
+
+            <div className="panic-to-proof" aria-label="StudySprint transformation flow">
+              <span className="flow-step">PANIC</span>
+              <span className="flow-arrow">→</span>
+              <span className="flow-step">PLAN</span>
+              <span className="flow-arrow">→</span>
+              <span className="flow-step">SPRINT</span>
+              <span className="flow-arrow">→</span>
+              <span className="flow-step active">PROOF</span>
+            </div>
+
+            <div className="micro-demo-box">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                <strong style={{ fontSize: 13, color: '#e0e7ff' }}>
+                  Interactive Preview: What are you preparing for?
+                </strong>
+                <span className="badge badge-accent">
+                  +{Math.round((demoMinutes / 45) * 20)} Sprint XP
+                </span>
+              </div>
+              <div className="preset-row" style={{ marginBottom: 10 }}>
+                {['Boards / Finals', 'JEE / NEET', 'Coding / Uni'].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    className={`preset-chip ${demoGoal === g ? 'active' : ''}`}
+                    onClick={() => setDemoGoal(g)}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5, color: '#cbd5e1' }}>
+                <span>Daily Sprint: {demoMinutes}m</span>
+                <input
+                  type="range"
+                  aria-label="Preview sprint minutes"
+                  min={20}
+                  max={120}
+                  step={5}
+                  value={demoMinutes}
+                  onChange={(e) => setDemoMinutes(Number(e.target.value))}
+                  style={{ flex: 1 }}
+                />
+                <strong>{Math.round((demoMinutes * 7) / 60 * 10) / 10}h / week</strong>
+              </div>
             </div>
           </div>
 
@@ -302,6 +354,8 @@ export function LandingPage({ onAuthSuccess }) {
             );
           })}
         </section>
+
+        <MotivationalClipsStrip darkSurface />
 
         <section className="landing-footer-strip">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

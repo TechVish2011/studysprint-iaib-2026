@@ -9,9 +9,12 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   NotebookPen,
   PlayCircle,
+  Search,
   Settings,
+  Sun,
   Swords,
   Trophy,
   X,
@@ -58,6 +61,9 @@ export function AppShell({
   explainMode,
   onToggleExplainMode,
   onOpenGuide,
+  onOpenCommandPalette,
+  theme,
+  onToggleTheme,
   onLogout,
   children,
 }) {
@@ -112,6 +118,31 @@ export function AppShell({
         </nav>
 
         <div className="sidebar-footer">
+          <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            <button
+              type="button"
+              className="nav-item"
+              style={{ padding: '7px 9px', fontSize: 12, background: 'rgba(255,255,255,0.08)', color: '#e2e8f0' }}
+              onClick={onOpenCommandPalette}
+              title="Command Palette (Ctrl+K)"
+            >
+              <span className="nav-item-main">
+                <Search size={14} />
+                <span>Quick Jump</span>
+              </span>
+              <span style={{ fontSize: 10.5, color: '#94a3b8' }}>⌘K</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Toggle Light/Dark Theme"
+              className="nav-item"
+              style={{ width: 36, padding: '7px', justifyContent: 'center', background: 'rgba(255,255,255,0.08)', color: '#ffffff', flexShrink: 0 }}
+              onClick={onToggleTheme}
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+          </div>
+
           <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
             <button
               type="button"

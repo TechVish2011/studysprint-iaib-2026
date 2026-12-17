@@ -53,7 +53,7 @@ export function ConfidenceBySubjectChart({ subjectBreakdown }) {
   }
 
   return (
-    <div className="chart-box">
+    <div className="chart-box" role="img" aria-label="Average confidence by subject bar chart">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData} margin={{ top: 8, right: 10, left: -16, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />

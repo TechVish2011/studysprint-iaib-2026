@@ -57,7 +57,7 @@ export function SubjectDistributionChart({
   }
 
   return (
-    <div className="chart-box">
+    <div className="chart-box" role="img" aria-label="Study time distribution by subject bar chart">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}

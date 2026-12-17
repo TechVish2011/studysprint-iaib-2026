@@ -17,6 +17,12 @@ import {
   calculateWeekOverWeek,
   generateRecoveryPlan,
 } from '../services/intelligence';
+import {
+  createFlashcard,
+  loadFlashcards,
+  reviewFlashcard,
+  saveFlashcards,
+} from '../services/flashcards';
 import { calculateSprintScores } from '../services/scoring';
 import {
   createSessionId,
@@ -40,6 +46,7 @@ export function useStudySprint(activeUser = null) {
   const [settings, setSettings] = useState(() => loadSettings(userId).settings);
   const [diaryEntries, setDiaryEntries] = useState(() => loadDiaryEntries(userId));
   const [tasks, setTasks] = useState(() => loadTasks(userId));
+  const [flashcards, setFlashcards] = useState(() => loadFlashcards(userId));
   const [corruptionNotice, setCorruptionNotice] = useState(() => {
     const s = loadSessions(userId);
     const st = loadSettings(userId);
@@ -54,6 +61,7 @@ export function useStudySprint(activeUser = null) {
     setSessions(loadedSessions.sessions);
     setDiaryEntries(loadDiaryEntries(userId));
     setTasks(loadTasks(userId));
+    setFlashcards(loadFlashcards(userId));
     setSettings((prev) => ({
       ...loadedSettings.settings,
       studentName:
@@ -81,6 +89,10 @@ export function useStudySprint(activeUser = null) {
   useEffect(() => {
     saveTasks(tasks, userId);
   }, [tasks, userId]);
+
+  useEffect(() => {
+    saveFlashcards(flashcards, userId);
+  }, [flashcards, userId]);
 
   const referenceISO = getTodayISO();
 
@@ -370,10 +382,34 @@ export function useStudySprint(activeUser = null) {
     setDiaryEntries((prev) => prev.filter((e) => e.id !== id));
   }, []);
 
+  const addFlashcard = useCallback((cardInput) => {
+    const card = createFlashcard(cardInput);
+    setFlashcards((prev) => [card, ...prev]);
+  }, []);
+
+  const reviewFlashcardById = useCallback((id, quality) => {
+    setFlashcards((prev) =>
+      prev.map((c) => (c.id === id ? reviewFlashcard(c, quality) : c))
+    );
+  }, []);
+
+  const deleteFlashcard = useCallback((id) => {
+    setFlashcards((prev) => prev.filter((c) => c.id !== id));
+  }, []);
+
+  const updateTaskStatus = useCallback((id, status) => {
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, status, completed: status === 'done' } : t
+      )
+    );
+  }, []);
+
   const clearAllData = useCallback(() => {
     setSessions([]);
     setDiaryEntries([]);
     setTasks([]);
+    setFlashcards([]);
     setSettings({
       ...DEFAULT_SETTINGS,
       subjects: [...DEFAULT_SUBJECTS],
@@ -394,6 +430,7 @@ export function useStudySprint(activeUser = null) {
     settings,
     diaryEntries,
     tasks,
+    flashcards,
     corruptionNotice,
     dismissCorruptionNotice,
     unlockedToast,
@@ -426,9 +463,13 @@ export function useStudySprint(activeUser = null) {
     updateExamCountdown,
     addTask,
     toggleTask,
+    updateTaskStatus,
     deleteTask,
     addDiaryEntry,
     deleteDiaryEntry,
+    addFlashcard,
+    reviewFlashcardById,
+    deleteFlashcard,
     clearAllData,
   };
 }

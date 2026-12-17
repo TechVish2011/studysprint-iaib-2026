@@ -25,9 +25,11 @@ export function DiaryAndTasks({
   diaryEntries,
   onAddTask,
   onToggleTask,
+  onUpdateTaskStatus,
   onDeleteTask,
   onAddDiaryEntry,
   onDeleteDiaryEntry,
+  onStartSprintFromTask,
 }) {
   // Task form state
   const [taskTitle, setTaskTitle] = useState('');
@@ -35,6 +37,7 @@ export function DiaryAndTasks({
   const [taskDue, setTaskDue] = useState(getTodayISO());
   const [taskPriority, setTaskPriority] = useState('Medium');
   const [taskFilter, setTaskFilter] = useState('ALL');
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'kanban'
   const [taskError, setTaskError] = useState('');
 
   // Diary form state
@@ -120,6 +123,13 @@ export function DiaryAndTasks({
                   {f === 'ALL' ? 'All' : f === 'PENDING' ? 'Pending' : 'Done'}
                 </button>
               ))}
+              <button
+                type="button"
+                className={`preset-chip ${viewMode === 'kanban' ? 'active' : ''}`}
+                onClick={() => setViewMode((v) => (v === 'list' ? 'kanban' : 'list'))}
+              >
+                {viewMode === 'kanban' ? 'List View' : 'Kanban Board'}
+              </button>
             </div>
           </div>
 
@@ -190,6 +200,56 @@ export function DiaryAndTasks({
               title="No tasks in this view"
               description="Add your next assignment, chapter goal, or practice set above."
             />
+          ) : viewMode === 'kanban' ? (
+            <div className="kanban-grid">
+              {[
+                { key: 'todo', label: 'To Do' },
+                { key: 'doing', label: 'Doing' },
+                { key: 'done', label: 'Done' },
+              ].map((col) => {
+                const colTasks = tasks.filter((t) => {
+                  const st = t.status || (t.completed ? 'done' : 'todo');
+                  return st === col.key;
+                });
+                return (
+                  <div key={col.key} className="kanban-col">
+                    <strong style={{ fontSize: 13 }}>{col.label} ({colTasks.length})</strong>
+                    {colTasks.map((task) => (
+                      <div
+                        key={task.id}
+                        style={{
+                          padding: 10,
+                          borderRadius: 8,
+                          background: 'var(--bg-surface)',
+                          border: '1px solid var(--border-subtle)',
+                          fontSize: 13,
+                        }}
+                      >
+                        <div style={{ fontWeight: 600, marginBottom: 4 }}>{task.title}</div>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 6 }}>
+                          <span className="badge badge-accent">{task.subject}</span>
+                          <span className={`badge ${getPriorityBadge(task.priority)}`}>{task.priority}</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                          {col.key !== 'todo' && (
+                            <button type="button" className="preset-chip" onClick={() => onUpdateTaskStatus(task.id, 'todo')}>To Do</button>
+                          )}
+                          {col.key !== 'doing' && (
+                            <button type="button" className="preset-chip" onClick={() => onUpdateTaskStatus(task.id, 'doing')}>Doing</button>
+                          )}
+                          {col.key !== 'done' && (
+                            <button type="button" className="preset-chip" onClick={() => onUpdateTaskStatus(task.id, 'done')}>Done</button>
+                          )}
+                          {onStartSprintFromTask && (
+                            <button type="button" className="preset-chip active" onClick={() => onStartSprintFromTask(task.subject)}>Sprint</button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <div className="stack" style={{ gap: 8 }}>
               {filteredTasks.map((task) => (
