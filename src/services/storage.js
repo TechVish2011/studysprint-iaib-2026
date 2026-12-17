@@ -1,18 +1,12 @@
-import { addDaysISO, getTodayISO, parseLocalDate } from '../utils/dates.js';
+import { parseLocalDate } from '../utils/dates.js';
 
-export const SESSIONS_STORAGE_KEY = 'studysprint_sessions_v1';
-export const SETTINGS_STORAGE_KEY = 'studysprint_settings_v1';
-
-export function getStorageKeys(userId = 'guest') {
-  if (!userId || userId === 'guest') {
-    return {
-      sessionsKey: SESSIONS_STORAGE_KEY,
-      settingsKey: SETTINGS_STORAGE_KEY,
-    };
-  }
+export function getStorageKeys(userId) {
+  const safeId = userId || 'default';
   return {
-    sessionsKey: `studysprint_sessions_${userId}`,
-    settingsKey: `studysprint_settings_${userId}`,
+    sessionsKey: `studysprint_sessions_${safeId}`,
+    settingsKey: `studysprint_settings_${safeId}`,
+    diaryKey: `studysprint_diary_${safeId}`,
+    tasksKey: `studysprint_tasks_${safeId}`,
   };
 }
 
@@ -27,9 +21,9 @@ export const DEFAULT_SUBJECTS = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   studentName: 'Student',
-  schoolName: 'Summit Prep',
+  schoolName: '',
   academicTrack: 'Class 9–10 (Boards)',
   onboardingCompleted: false,
   weeklyGoalHours: 14,
@@ -60,9 +54,6 @@ function isValidStoredSession(item) {
   return true;
 }
 
-/**
- * Generates a unique local session ID.
- */
 export function createSessionId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -70,10 +61,7 @@ export function createSessionId() {
   return `ss_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-/**
- * Loads sessions from localStorage, recovering gracefully from empty or corrupted storage.
- */
-export function loadSessions(userId = 'guest') {
+export function loadSessions(userId) {
   const { sessionsKey } = getStorageKeys(userId);
   try {
     const raw = window.localStorage.getItem(sessionsKey);
@@ -94,17 +82,13 @@ export function loadSessions(userId = 'guest') {
       createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
       updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
     }));
-    const recoveredFromCorruption = valid.length !== parsed.length;
-    return { sessions: valid, recoveredFromCorruption };
+    return { sessions: valid, recoveredFromCorruption: valid.length !== parsed.length };
   } catch {
     return { sessions: [], recoveredFromCorruption: true };
   }
 }
 
-/**
- * Persists sessions array to localStorage.
- */
-export function saveSessions(sessions, userId = 'guest') {
+export function saveSessions(sessions, userId) {
   const { sessionsKey } = getStorageKeys(userId);
   try {
     window.localStorage.setItem(sessionsKey, JSON.stringify(sessions));
@@ -114,19 +98,22 @@ export function saveSessions(sessions, userId = 'guest') {
   }
 }
 
-/**
- * Loads settings from localStorage with fallback defaults for missing or corrupted fields.
- */
-export function loadSettings(userId = 'guest') {
+export function loadSettings(userId) {
   const { settingsKey } = getStorageKeys(userId);
   try {
     const raw = window.localStorage.getItem(settingsKey);
     if (raw === null || raw === '') {
-      return { settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] }, recoveredFromCorruption: false };
+      return {
+        settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] },
+        recoveredFromCorruption: false,
+      };
     }
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] }, recoveredFromCorruption: true };
+      return {
+        settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] },
+        recoveredFromCorruption: true,
+      };
     }
 
     const goal =
@@ -158,24 +145,22 @@ export function loadSettings(userId = 'guest') {
         : DEFAULT_SETTINGS.studentName;
 
     const schoolName =
-      typeof parsed.schoolName === 'string' && parsed.schoolName.trim()
+      typeof parsed.schoolName === 'string'
         ? parsed.schoolName.trim().slice(0, 50)
-        : DEFAULT_SETTINGS.schoolName;
+        : '';
 
     const academicTrack =
       typeof parsed.academicTrack === 'string' && parsed.academicTrack.trim()
         ? parsed.academicTrack.trim()
         : DEFAULT_SETTINGS.academicTrack;
 
-    const onboardingCompleted = Boolean(parsed.onboardingCompleted);
-
     return {
       settings: {
-        schemaVersion: 2,
+        schemaVersion: 3,
         studentName,
         schoolName,
         academicTrack,
-        onboardingCompleted,
+        onboardingCompleted: Boolean(parsed.onboardingCompleted),
         weeklyGoalHours: goal,
         subjects,
         examCountdown: {
@@ -186,14 +171,14 @@ export function loadSettings(userId = 'guest') {
       recoveredFromCorruption: false,
     };
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] }, recoveredFromCorruption: true };
+    return {
+      settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] },
+      recoveredFromCorruption: true,
+    };
   }
 }
 
-/**
- * Persists settings to localStorage.
- */
-export function saveSettings(settings, userId = 'guest') {
+export function saveSettings(settings, userId) {
   const { settingsKey } = getStorageKeys(userId);
   try {
     window.localStorage.setItem(settingsKey, JSON.stringify(settings));
@@ -203,31 +188,46 @@ export function saveSettings(settings, userId = 'guest') {
   }
 }
 
-/**
- * Builds deterministic fictional sample sessions anchored to the user's subjects & local date.
- */
-export function createSampleSessions(referenceISO = getTodayISO(), subjects = DEFAULT_SUBJECTS) {
-  const now = new Date().toISOString();
-  const s = (idx) => subjects[idx % subjects.length] || 'Mathematics';
-  const samples = [
-    { offset: 0, subject: s(0), topic: `${s(0)} — Core Problem Set`, minutes: 75, confidence: 4 },
-    { offset: 0, subject: s(1), topic: `${s(1)} — Concept Review & Notes`, minutes: 50, confidence: 5 },
-    { offset: -1, subject: s(2), topic: `${s(2)} — Timed Practice Drill`, minutes: 45, confidence: 4 },
-    { offset: -2, subject: s(3), topic: `${s(3)} — Summary & Flashcards`, minutes: 60, confidence: 3 },
-    { offset: -2, subject: s(0), topic: `${s(0)} — Past Paper Questions`, minutes: 55, confidence: 3 },
-    { offset: -4, subject: s(4), topic: `${s(4)} — Weak Topic Revision`, minutes: 65, confidence: 2 },
-    { offset: -5, subject: s(2), topic: `${s(2)} — Quick Recall Check`, minutes: 40, confidence: 3 },
-    { offset: -8, subject: s(4), topic: `${s(4)} — Foundational Exercises`, minutes: 50, confidence: 2 },
-  ];
+export function loadDiaryEntries(userId) {
+  const { diaryKey } = getStorageKeys(userId);
+  try {
+    const raw = window.localStorage.getItem(diaryKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
-  return samples.map((entry, idx) => ({
-    id: `sample_${idx + 1}_${Date.now()}`,
-    date: addDaysISO(referenceISO, entry.offset),
-    subject: entry.subject,
-    topic: entry.topic,
-    minutes: entry.minutes,
-    confidence: entry.confidence,
-    createdAt: now,
-    updatedAt: now,
-  }));
+export function saveDiaryEntries(entries, userId) {
+  const { diaryKey } = getStorageKeys(userId);
+  try {
+    window.localStorage.setItem(diaryKey, JSON.stringify(entries));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadTasks(userId) {
+  const { tasksKey } = getStorageKeys(userId);
+  try {
+    const raw = window.localStorage.getItem(tasksKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveTasks(tasks, userId) {
+  const { tasksKey } = getStorageKeys(userId);
+  try {
+    window.localStorage.setItem(tasksKey, JSON.stringify(tasks));
+    return true;
+  } catch {
+    return false;
+  }
 }

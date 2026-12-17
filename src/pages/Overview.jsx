@@ -6,8 +6,8 @@ import {
   Clock,
   Flame,
   Pencil,
+  PlayCircle,
   PlusCircle,
-  Sparkles,
   Target,
   Trash2,
   TrendingUp,
@@ -26,6 +26,8 @@ import { daysBetweenISO, formatDisplayDate, getTodayISO } from '../utils/dates';
 export function Overview({
   sessions,
   settings,
+  diaryEntries,
+  tasks,
   weeklyProgress,
   subjectBreakdown,
   weakestSubject,
@@ -42,8 +44,8 @@ export function Overview({
   onLogSubject,
   onEditSession,
   onRequestDelete,
-  onLoadSampleData,
-  onOpenAuth,
+  onOpenOnboarding,
+  onOpenGuide,
 }) {
   const recentSessions = sessions.slice(0, 5);
   const todayISO = getTodayISO();
@@ -54,10 +56,10 @@ export function Overview({
       : null;
 
   const userStanding = weeklyStandings.find((s) => s.isCurrentUser);
-  const friendPreview = weeklyStandings.filter((s) => s.isFriend).slice(0, 4);
   const topLeaderboardPreview = weeklyStandings.slice(0, 4);
   const activeChallenges = challenges.slice(0, 3);
   const unlockedAchievements = achievements.filter((a) => a.unlocked);
+  const pendingTasksCount = (tasks || []).filter((t) => !t.completed).length;
 
   return (
     <div className="stack">
@@ -69,28 +71,26 @@ export function Overview({
             Rolling 7-day window ({formatDisplayDate(weeklyProgress.window.startISO)} –{' '}
             {formatDisplayDate(weeklyProgress.window.endISO)}) ·{' '}
             <strong>{sprintScores.league.current.name} League</strong> · {sprintScores.weeklyXP} weekly XP
-            {userStanding ? ` · Rank #${userStanding.rank} (Demo Leaderboard)` : ''}
+            {userStanding ? ` · Rank #${userStanding.rank}` : ''}
           </p>
         </div>
 
         <div className="header-actions">
-          {!settings.onboardingCompleted && onOpenAuth && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onOpenGuide}
+          >
+            <PlayCircle size={16} />
+            Tutorial &amp; Video
+          </button>
+          {!settings.onboardingCompleted && onOpenOnboarding && (
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={onOpenAuth}
+              onClick={onOpenOnboarding}
             >
-              Personalize Profile / Sign In
-            </button>
-          )}
-          {sessions.length === 0 && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onLoadSampleData}
-            >
-              <Sparkles size={16} />
-              Load Demo Study Sessions
+              Personalize Profile
             </button>
           )}
           <button
@@ -173,7 +173,7 @@ export function Overview({
             #{userStanding?.rank || '—'} · {sprintScores.league.current.name}
           </div>
           <div className="kpi-meta">
-            {sprintScores.weeklyXP} weekly XP · {sprintScores.allTimeXP} total XP (demo cohort)
+            {sprintScores.weeklyXP} weekly XP · {sprintScores.allTimeXP} total XP
           </div>
         </div>
 
@@ -212,6 +212,8 @@ export function Overview({
         weakestSubject={weakestSubject}
         alerts={alerts}
         recoveryPlan={recoveryPlan}
+        tasks={tasks}
+        diaryEntries={diaryEntries}
       />
 
       <div className="grid-2">
@@ -281,9 +283,9 @@ export function Overview({
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">Competition & Weekly Quests</h2>
+              <h2 className="card-title">Competition &amp; Weekly Quests</h2>
               <p className="card-subtitle">
-                Illustrative demonstration rankings paired with your live XP
+                Live rankings from registered StudySprint accounts
               </p>
             </div>
             <button
@@ -307,10 +309,7 @@ export function Overview({
                   marginBottom: 6,
                 }}
               >
-                <span>Weekly Leaderboard Preview (Demo Peers)</span>
-                <span className="demo-pill" style={{ padding: '2px 8px', fontSize: 11 }}>
-                  Simulated peers
-                </span>
+                <span>Weekly Leaderboard (Registered Users)</span>
               </div>
               {topLeaderboardPreview.map((entry) => (
                 <div
@@ -395,8 +394,7 @@ export function Overview({
             >
               <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
                 <Award size={14} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
-                {unlockedAchievements.length}/{achievements.length} badges unlocked ·{' '}
-                {friendPreview.length} demo friends tracked
+                {unlockedAchievements.length}/{achievements.length} badges · {pendingTasksCount} pending tasks
               </span>
               <button
                 type="button"
@@ -447,9 +445,9 @@ export function Overview({
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={onLoadSampleData}
+                  onClick={() => onNavigate('diary')}
                 >
-                  Load Demo Study Sessions
+                  Open Diary &amp; Tasks
                 </button>
               </div>
             }

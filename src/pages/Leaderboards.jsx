@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Info, Search, Trophy } from 'lucide-react';
+import { Search, Trophy, Users } from 'lucide-react';
 import { EmptyState } from '../components/common/EmptyState';
 import { formatDuration } from '../services/calculations';
 import { LEAGUES } from '../services/scoring';
@@ -31,10 +31,10 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
     <div className="stack">
       <div className="page-header">
         <div>
-          <div className="page-eyebrow">Simulated Global Standings</div>
+          <div className="page-eyebrow">Real User Standings</div>
           <h1 className="page-title">Leaderboards</h1>
           <p className="page-description">
-            Your real earned XP compared live against clearly labelled fictional demonstration students.
+            100% real user data — rankings are computed strictly from registered accounts and their logged sessions.
           </p>
         </div>
         <div className="header-actions">
@@ -61,16 +61,18 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
         </div>
       </div>
 
-      <div className="banner info">
-        <div className="banner-main">
-          <Info size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span>
-            <strong>Demonstration Data Notice:</strong> Other students shown below are fictional
-            demonstration profiles so you can test ranking mechanics offline without an account. Your
-            own XP and rank update dynamically from your saved sessions.
-          </span>
+      {sourceList.length <= 1 && (
+        <div className="banner info">
+          <div className="banner-main">
+            <Users size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>
+              Currently {sourceList.length} registered student account is on this device. Sign out and
+              create another student account (or study with classmates on the same browser) to see
+              multi-user competition rankings with real data.
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="podium-grid" aria-label="Top three podium">
         {podium.map((entry, idx) => (
@@ -102,7 +104,7 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
                   {entry.name} {entry.isCurrentUser ? '(You)' : ''}
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                  {entry.school} · {entry.isDemo ? 'Demo profile' : 'Your live profile'}
+                  {entry.school} · Verified local account
                 </div>
               </div>
             </div>
@@ -211,7 +213,7 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
                             {entry.name} {entry.isCurrentUser ? '(You)' : ''}
                           </div>
                           <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                            {entry.isDemo ? 'Simulated profile' : 'Live local progress'}
+                            {entry.streakDays}d streak
                           </div>
                         </div>
                       </div>

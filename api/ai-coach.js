@@ -1,3 +1,30 @@
+export const AI_BOTS = [
+  {
+    id: 'planner',
+    name: 'Planner Bot',
+    role: 'Schedule & Recovery Architect',
+    description: 'Builds balanced 3-day study blocks around your remaining weekly hours and pending tasks.',
+  },
+  {
+    id: 'tutor',
+    name: 'Concept Tutor Bot',
+    role: 'Topic Explainer & Active Recall',
+    description: 'Breaks down tough topics from your logged sessions and quizzes you with quick recall prompts.',
+  },
+  {
+    id: 'strategist',
+    name: 'Exam Strategist Bot',
+    role: 'Weakness & Confidence Coach',
+    description: 'Targets your lowest-confidence and neglected subjects before exam deadlines.',
+  },
+  {
+    id: 'accountability',
+    name: 'Diary & Habit Bot',
+    role: 'Reflection & Task Momentum',
+    description: 'Reviews your personal diary mood, streaks, and pending tasks to keep daily consistency high.',
+  },
+];
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -13,27 +40,37 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { action = 'study_plan', profile = {}, metrics = {}, question = '' } = req.body || {};
+    const {
+      botId = 'planner',
+      action = 'study_plan',
+      profile = {},
+      metrics = {},
+      question = '',
+    } = req.body || {};
+
+    const bot = AI_BOTS.find((b) => b.id === botId) || AI_BOTS[0];
 
     const systemContext = [
-      'You are StudySprint AI Coach, an encouraging, practical academic strategist for a student.',
-      'Be concise, concrete, and grounded strictly in the student data provided. Never invent fake scores.',
+      `You are ${bot.name} (${bot.role}) inside StudySprint.`,
+      'Be concise, encouraging, and grounded strictly in the student data below. Never invent fake scores.',
       `Student: ${profile.studentName || 'Student'} | Track: ${profile.academicTrack || 'General'} | School: ${profile.schoolName || 'N/A'}`,
       `Weekly Goal: ${metrics.weeklyGoalHours || 14}h | Last 7 Days Studied: ${metrics.weeklyHours || 0}h (${metrics.progressPercent || 0}%) | Remaining: ${metrics.remainingHours || 0}h`,
       `Weakest Subject: ${metrics.weakestSubject || 'None yet'} | Neglected Subjects: ${(metrics.neglectedSubjects || []).join(', ') || 'None'}`,
       `Exam Target: ${profile.examTitle || 'None set'} (${profile.examDate || 'No date'})`,
-      `Recent Topics: ${(metrics.recentTopics || []).slice(0, 6).join('; ') || 'None logged yet'}`,
+      `Pending Tasks (${metrics.pendingTasksCount || 0}): ${(metrics.pendingTasks || []).slice(0, 5).join('; ') || 'None'}`,
+      `Latest Diary Note: ${metrics.latestDiary || 'None'}`,
+      `Recent Sessions: ${(metrics.recentTopics || []).slice(0, 6).join('; ') || 'None logged yet'}`,
     ].join('\n');
 
     let userPrompt = '';
     if (action === 'study_plan') {
       userPrompt =
-        'Create a realistic 3-step study action plan for the next 3 days based on the student metrics above. Keep each step under 25 words and focus on neglected/weak subjects without recommending unhealthy cramming.';
+        'Create a realistic 3-step personalized study action plan for the next 3 days using the student’s subjects, tasks, and confidence data.';
     } else if (action === 'diagnose') {
       userPrompt =
         'Diagnose the student’s current study balance in 3 short bullet points: 1 strength, 1 risk/gap, and 1 immediate 45-minute next session recommendation.';
     } else {
-      userPrompt = `Student question: "${String(question).slice(0, 500)}"\nAnswer concisely in 3-5 sentences tailored to their subjects and study progress.`;
+      userPrompt = `Student question: "${String(question).slice(0, 500)}"\nRespond in 3-5 helpful sentences from your bot persona.`;
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -41,24 +78,13 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: `${systemContext}\n\n${userPrompt}` }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 450,
-        },
+        contents: [{ role: 'user', parts: [{ text: `${systemContext}\n\n${userPrompt}` }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 480 },
       }),
     });
 
     if (!response.ok) {
-      return res.status(200).json({
-        source: 'fallback',
-        reason: `Gemini API returned ${response.status}`,
-      });
+      return res.status(200).json({ source: 'fallback', reason: `Gemini API ${response.status}` });
     }
 
     const data = await response.json();
@@ -73,14 +99,8 @@ export default async function handler(req, res) {
       return res.status(200).json({ source: 'fallback', reason: 'Empty model response' });
     }
 
-    return res.status(200).json({
-      source: 'gemini',
-      reply,
-    });
+    return res.status(200).json({ source: 'gemini', botId: bot.id, reply });
   } catch {
-    return res.status(200).json({
-      source: 'fallback',
-      reason: 'Network or parsing error',
-    });
+    return res.status(200).json({ source: 'fallback', reason: 'Network or parsing error' });
   }
 }

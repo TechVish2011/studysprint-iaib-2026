@@ -1,137 +1,28 @@
-import { getLeagueProgress } from './scoring.js';
+import { getTodayISO } from '../utils/dates.js';
+import { loadUsers } from './auth.js';
+import { getWeakestSubject, getWeeklyProgress, getSubjectBreakdown } from './calculations.js';
+import { evaluateWeeklyChallenges } from './challenges.js';
+import { evaluateAchievements } from './achievements.js';
+import { calculateStudyStreaks } from './intelligence.js';
+import { calculateSprintScores, getLeagueProgress } from './scoring.js';
+import { loadSessions, loadSettings } from './storage.js';
 
-/**
- * Fictional demonstration competitors for Global, Friends, and School Arenas.
- * Clearly labelled as demonstration profiles in the UI; structured so a real API
- * could replace these arrays without rewriting UI components.
- */
-export const DEMO_COMPETITORS = [
-  {
-    id: 'demo-aarav',
-    name: 'Aarav Mehta',
-    initials: 'AM',
-    avatarColor: '#4f46e5',
-    school: 'Summit Prep',
-    team: 'STEM Squad',
-    weeklyXP: 460,
-    allTimeXP: 2140,
-    weeklyMinutes: 740,
-    streakDays: 6,
-    isFriend: true,
-    isDemo: true,
-  },
-  {
-    id: 'demo-sofia',
-    name: 'Sofia Chen',
-    initials: 'SC',
-    avatarColor: '#059669',
-    school: 'Horizon STEM',
-    team: 'Quantum House',
-    weeklyXP: 410,
-    allTimeXP: 1890,
-    weeklyMinutes: 680,
-    streakDays: 5,
-    isFriend: true,
-    isDemo: true,
-  },
-  {
-    id: 'demo-liam',
-    name: 'Liam O’Connor',
-    initials: 'LO',
-    avatarColor: '#0284c7',
-    school: 'Oakridge High',
-    team: 'Alpha Track',
-    weeklyXP: 340,
-    allTimeXP: 1460,
-    weeklyMinutes: 590,
-    streakDays: 4,
-    isFriend: false,
-    isDemo: true,
-  },
-  {
-    id: 'demo-priya',
-    name: 'Priya Nair',
-    initials: 'PN',
-    avatarColor: '#9333ea',
-    school: 'Summit Prep',
-    team: 'STEM Squad',
-    weeklyXP: 290,
-    allTimeXP: 1210,
-    weeklyMinutes: 510,
-    streakDays: 5,
-    isFriend: true,
-    isDemo: true,
-  },
-  {
-    id: 'demo-noah',
-    name: 'Noah Alvarez',
-    initials: 'NA',
-    avatarColor: '#d97706',
-    school: 'Riverdale Academy',
-    team: 'Vanguard',
-    weeklyXP: 230,
-    allTimeXP: 920,
-    weeklyMinutes: 420,
-    streakDays: 3,
-    isFriend: false,
-    isDemo: true,
-  },
-  {
-    id: 'demo-maya',
-    name: 'Maya Brooks',
-    initials: 'MB',
-    avatarColor: '#db2777',
-    school: 'Horizon STEM',
-    team: 'Quantum House',
-    weeklyXP: 180,
-    allTimeXP: 670,
-    weeklyMinutes: 350,
-    streakDays: 3,
-    isFriend: true,
-    isDemo: true,
-  },
-  {
-    id: 'demo-ethan',
-    name: 'Ethan Park',
-    initials: 'EP',
-    avatarColor: '#0f766e',
-    school: 'Oakridge High',
-    team: 'Alpha Track',
-    weeklyXP: 120,
-    allTimeXP: 390,
-    weeklyMinutes: 240,
-    streakDays: 2,
-    isFriend: false,
-    isDemo: true,
-  },
-  {
-    id: 'demo-zara',
-    name: 'Zara Khan',
-    initials: 'ZK',
-    avatarColor: '#6366f1',
-    school: 'Riverdale Academy',
-    team: 'Vanguard',
-    weeklyXP: 70,
-    allTimeXP: 180,
-    weeklyMinutes: 150,
-    streakDays: 1,
-    isFriend: false,
-    isDemo: true,
-  },
-];
+const AVATAR_PALETTE = ['#4f46e5', '#059669', '#0284c7', '#9333ea', '#d97706', '#db2777'];
 
 function getInitials(name) {
-  const parts = (name || 'You').trim().split(/\s+/);
+  const parts = (name || 'U').trim().split(/\s+/);
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
-  return (parts[0] || 'Y').slice(0, 2).toUpperCase();
+  return (parts[0] || 'U').slice(0, 2).toUpperCase();
 }
 
 /**
- * Merges the student's live computed scores with fictional demonstration peers.
+ * Builds leaderboard standings strictly from real registered user accounts and their actual stored study data.
+ * Zero fictional or hardcoded demo profiles are injected.
  */
 export function buildCompetitionStandings({
+  activeUser,
   studentName,
   schoolName,
   weeklyXP,
@@ -140,23 +31,92 @@ export function buildCompetitionStandings({
   streakDays,
   mode = 'weekly',
 }) {
-  const currentStudent = {
-    id: 'current-user',
-    name: studentName?.trim() || 'You',
-    initials: getInitials(studentName),
-    avatarColor: '#4f46e5',
-    school: schoolName?.trim() || 'Summit Prep',
-    team: 'Your Cohort',
-    weeklyXP,
-    allTimeXP,
-    weeklyMinutes,
-    streakDays,
-    isFriend: true,
-    isDemo: false,
-    isCurrentUser: true,
-  };
+  const referenceISO = getTodayISO();
+  const registeredUsers = loadUsers();
 
-  const combined = [...DEMO_COMPETITORS, currentStudent].map((entry) => {
+  const entries = [];
+
+  for (let i = 0; i < registeredUsers.length; i += 1) {
+    const usr = registeredUsers[i];
+    const isCurrent = activeUser && usr.id === activeUser.id;
+
+    if (isCurrent) {
+      entries.push({
+        id: usr.id,
+        name: studentName?.trim() || usr.name,
+        initials: getInitials(studentName || usr.name),
+        avatarColor: AVATAR_PALETTE[i % AVATAR_PALETTE.length],
+        avatarUrl: usr.avatarUrl || '',
+        school: schoolName?.trim() || 'Independent',
+        weeklyXP,
+        allTimeXP,
+        weeklyMinutes,
+        streakDays,
+        isCurrentUser: true,
+      });
+    } else {
+      const { sessions } = loadSessions(usr.id);
+      const { settings } = loadSettings(usr.id);
+      const weekly = getWeeklyProgress(sessions, settings.weeklyGoalHours, referenceISO);
+      const breakdown = getSubjectBreakdown(sessions, settings.subjects, referenceISO);
+      const weakest = getWeakestSubject(breakdown);
+      const ch = evaluateWeeklyChallenges({
+        sessions,
+        weeklyGoalHours: settings.weeklyGoalHours,
+        weakestSubject: weakest,
+        referenceISO,
+      });
+      const completedCh = ch.filter((c) => c.completed).length;
+      const ach = evaluateAchievements({
+        sessions,
+        weeklyGoalHours: settings.weeklyGoalHours,
+        completedChallengesCount: completedCh,
+        referenceISO,
+      });
+      const achXP = ach.filter((a) => a.unlocked).reduce((sum, a) => sum + a.xpReward, 0);
+      const scores = calculateSprintScores({
+        sessions,
+        weeklyGoalHours: settings.weeklyGoalHours,
+        completedChallengesCount: completedCh,
+        unlockedAchievementXP: achXP,
+        referenceISO,
+      });
+      const userStreaks = calculateStudyStreaks(sessions, referenceISO);
+
+      entries.push({
+        id: usr.id,
+        name: settings.studentName || usr.name,
+        initials: getInitials(settings.studentName || usr.name),
+        avatarColor: AVATAR_PALETTE[i % AVATAR_PALETTE.length],
+        avatarUrl: usr.avatarUrl || '',
+        school: settings.schoolName?.trim() || 'Independent',
+        weeklyXP: scores.weeklyXP,
+        allTimeXP: scores.allTimeXP,
+        weeklyMinutes: weekly.totalMinutes,
+        streakDays: userStreaks.currentStreak,
+        isCurrentUser: false,
+      });
+    }
+  }
+
+  // Fallback if activeUser isn't in registeredUsers list yet
+  if (activeUser && !entries.some((e) => e.isCurrentUser)) {
+    entries.push({
+      id: activeUser.id,
+      name: studentName?.trim() || activeUser.name,
+      initials: getInitials(studentName || activeUser.name),
+      avatarColor: '#4f46e5',
+      avatarUrl: activeUser.avatarUrl || '',
+      school: schoolName?.trim() || 'Independent',
+      weeklyXP,
+      allTimeXP,
+      weeklyMinutes,
+      streakDays,
+      isCurrentUser: true,
+    });
+  }
+
+  const ranked = entries.map((entry) => {
     const score = mode === 'weekly' ? entry.weeklyXP : entry.allTimeXP;
     const leagueInfo = getLeagueProgress(entry.allTimeXP);
     return {
@@ -166,22 +126,19 @@ export function buildCompetitionStandings({
     };
   });
 
-  combined.sort((a, b) => {
+  ranked.sort((a, b) => {
     if (b.displayXP !== a.displayXP) return b.displayXP - a.displayXP;
     if (a.isCurrentUser) return -1;
     if (b.isCurrentUser) return 1;
     return a.name.localeCompare(b.name);
   });
 
-  return combined.map((entry, index) => ({
+  return ranked.map((entry, idx) => ({
     ...entry,
-    rank: index + 1,
+    rank: idx + 1,
   }));
 }
 
-/**
- * Aggregates demonstration School & House standings including the student's live XP.
- */
 export function buildSchoolStandings(standings) {
   const schoolMap = new Map();
 
@@ -194,7 +151,7 @@ export function buildSchoolStandings(standings) {
         totalWeeklyXP: 0,
         totalAllTimeXP: 0,
         weeklyMinutes: 0,
-        weeklyGoalXP: 1200,
+        weeklyGoalXP: 1000,
         containsCurrentUser: false,
       });
     }

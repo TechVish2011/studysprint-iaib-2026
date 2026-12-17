@@ -32,6 +32,8 @@ function getUrgencyBadgeClass(urgency) {
 export function MyLearning({
   sessions,
   settings,
+  diaryEntries,
+  tasks,
   weeklyProgress,
   weakestSubject,
   alerts,
@@ -94,6 +96,8 @@ export function MyLearning({
         weakestSubject={weakestSubject}
         alerts={alerts}
         recoveryPlan={recoveryPlan}
+        tasks={tasks}
+        diaryEntries={diaryEntries}
       />
 
       <div className="grid-2">

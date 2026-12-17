@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bot, Send, Sparkles, Stethoscope } from 'lucide-react';
-import { requestAICoach } from '../../services/aiCoach';
+import { AI_BOTS, requestAICoach } from '../../services/aiCoach';
 
 export function AICoachCard({
   settings,
@@ -9,14 +9,20 @@ export function AICoachCard({
   weakestSubject,
   alerts,
   recoveryPlan,
+  tasks = [],
+  diaryEntries = [],
 }) {
+  const [selectedBotId, setSelectedBotId] = useState(AI_BOTS[0].id);
   const [loading, setLoading] = useState(false);
   const [question, setQuestion] = useState('');
   const [response, setResponse] = useState(null);
 
+  const activeBot = AI_BOTS.find((b) => b.id === selectedBotId) || AI_BOTS[0];
+
   const runAction = async (action, customQuestion = '') => {
     setLoading(true);
     const result = await requestAICoach({
+      botId: selectedBotId,
       action,
       settings,
       sessions,
@@ -24,6 +30,8 @@ export function AICoachCard({
       weakestSubject,
       alerts,
       recoveryPlan,
+      tasks,
+      diaryEntries,
       question: customQuestion,
     });
     setResponse(result);
@@ -44,11 +52,10 @@ export function AICoachCard({
         <div>
           <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Bot size={18} color="var(--accent)" />
-            AI Study Strategist
+            Personalised AI Bots — {activeBot.name}
           </h2>
           <p className="card-subtitle">
-            Processes your track ({settings.academicTrack || 'General'}), confidence scores, and
-            rolling 7-day data into actionable guidance.
+            {activeBot.role}: {activeBot.description}
           </p>
         </div>
         {response && (
@@ -56,6 +63,24 @@ export function AICoachCard({
             {response.source === 'gemini' ? 'Live Gemini AI' : 'Smart Study Engine'}
           </span>
         )}
+      </div>
+
+      <div className="preset-row" style={{ marginBottom: 12 }} role="tablist" aria-label="Select AI Bot">
+        {AI_BOTS.map((bot) => (
+          <button
+            key={bot.id}
+            type="button"
+            role="tab"
+            aria-selected={selectedBotId === bot.id}
+            className={`preset-chip ${selectedBotId === bot.id ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedBotId(bot.id);
+              setResponse(null);
+            }}
+          >
+            {bot.name}
+          </button>
+        ))}
       </div>
 
       <div className="header-actions" style={{ marginBottom: 14 }}>
@@ -66,7 +91,7 @@ export function AICoachCard({
           onClick={() => runAction('study_plan')}
         >
           <Sparkles size={14} />
-          {loading ? 'Analyzing...' : 'Generate 3-Day AI Plan'}
+          {loading ? 'Processing...' : 'Generate 3-Day AI Plan'}
         </button>
         <button
           type="button"
@@ -83,8 +108,8 @@ export function AICoachCard({
         <input
           type="text"
           className="input"
-          aria-label="Ask AI Study Strategist"
-          placeholder="Ask about your weak subject, schedule, or revision strategy..."
+          aria-label={`Ask ${activeBot.name}`}
+          placeholder={`Ask ${activeBot.name} about your tasks, diary, or ${weakestSubject?.hasData ? weakestSubject.subject : 'studies'}...`}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
@@ -92,7 +117,7 @@ export function AICoachCard({
           type="submit"
           className="btn btn-secondary"
           disabled={loading || !question.trim()}
-          aria-label="Send question to AI coach"
+          aria-label="Send question to AI bot"
         >
           <Send size={15} />
         </button>

@@ -1,16 +1,58 @@
 import { formatDuration } from './calculations.js';
 
-function buildLocalFallback({ action, settings, weeklyProgress, weakestSubject, alerts, recoveryPlan, question }) {
-  const neglected = alerts
-    .filter((a) => a.type === 'neglected' && a.subject)
-    .map((a) => a.subject);
+export const AI_BOTS = [
+  {
+    id: 'planner',
+    name: 'Planner Bot',
+    role: 'Schedule & Recovery Architect',
+    description: 'Builds balanced 3-day study blocks around your remaining weekly hours and pending tasks.',
+  },
+  {
+    id: 'tutor',
+    name: 'Concept Tutor Bot',
+    role: 'Topic Explainer & Active Recall',
+    description: 'Breaks down tough topics from your logged sessions and quizzes you with recall prompts.',
+  },
+  {
+    id: 'strategist',
+    name: 'Exam Strategist Bot',
+    role: 'Weakness & Confidence Coach',
+    description: 'Targets your lowest-confidence and neglected subjects before exam deadlines.',
+  },
+  {
+    id: 'accountability',
+    name: 'Diary & Habit Bot',
+    role: 'Reflection & Task Momentum',
+    description: 'Reviews your personal diary mood, streaks, and pending tasks to keep daily consistency high.',
+  },
+];
+
+function buildLocalFallback({
+  botId,
+  action,
+  settings,
+  weeklyProgress,
+  weakestSubject,
+  alerts,
+  recoveryPlan,
+  tasks = [],
+  diaryEntries = [],
+  question,
+}) {
+  const neglected = alerts.filter((a) => a.type === 'neglected' && a.subject).map((a) => a.subject);
   const weak = weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'your core subject';
+  const pendingTasks = tasks.filter((t) => !t.completed);
+  const latestDiary = diaryEntries[0];
 
   if (action === 'study_plan') {
     const steps = [];
-    if (neglected.length > 0) {
+    if (pendingTasks.length > 0) {
       steps.push(
-        `1. Priority Catch-Up (${neglected[0]}): Do a focused 45-minute active recall block today to clear the ${alerts.find((a) => a.subject === neglected[0])?.daysSince || 3}-day gap.`
+        `1. Clear Top Task (${pendingTasks[0].subject}): Finish "${pendingTasks[0].title}" in a focused 40-minute block.`
+      );
+    } else if (neglected.length > 0) {
+      steps.push(
+        `1. Priority Catch-Up (${neglected[0]}): Do a focused 45-minute active recall block today.`
       );
     } else {
       steps.push(`1. Core Focus (${weak}): Complete one 45-minute problem-solving session today.`);
@@ -21,51 +63,48 @@ function buildLocalFallback({ action, settings, weeklyProgress, weakestSubject, 
         `2. Weekly Goal Pace: Spread your remaining ${formatDuration(recoveryPlan.remainingMinutes)} across ${recoveryPlan.suggestedDays} days (~${formatDuration(recoveryPlan.dailyMinutesNeeded)}/day).`
       );
     } else {
-      steps.push('2. Maintain Momentum: Your weekly hour target is met — switch to light 30-minute spaced-repetition reviews.');
+      steps.push('2. Maintain Momentum: Your weekly hour target is met — switch to 30-minute spaced-repetition reviews.');
     }
 
     steps.push(
-      `3. Confidence Boost (${weak}): End with 5 self-test questions and log your updated 1–5 confidence rating.`
+      `3. Confidence Check (${weak}): End with 5 self-test questions, log your 1–5 confidence, and jot a 1-line diary reflection.`
     );
 
-    return {
-      source: 'local-engine',
-      reply: steps.join('\n\n'),
-    };
+    return { source: 'local-engine', botId, reply: steps.join('\n\n') };
   }
 
   if (action === 'diagnose') {
     const lines = [
-      `• Progress: You've logged ${formatDuration(weeklyProgress.totalMinutes)} (${weeklyProgress.progressPercent}% of your ${weeklyProgress.targetHours}h weekly goal).`,
+      `• Progress: ${formatDuration(weeklyProgress.totalMinutes)} logged (${weeklyProgress.progressPercent}% of ${weeklyProgress.targetHours}h weekly goal) · ${pendingTasks.length} pending tasks.`,
       weakestSubject?.hasData
         ? `• Risk Area: ${weakestSubject.subject} has the lowest average confidence (${weakestSubject.averageConfidence.toFixed(1)}/5).`
         : '• Risk Area: Log confidence ratings (1–5) on your sessions to unlock weakness detection.',
-      neglected.length > 0
-        ? `• Next Action: Start a 45m revision session in ${neglected[0]} before tackling new chapters.`
-        : `• Next Action: Schedule a 45m practice block for ${weak} today.`,
+      latestDiary
+        ? `• Reflection Check: Latest diary mood was "${latestDiary.mood}" on ${latestDiary.date} — match today’s block difficulty to your energy.`
+        : `• Next Action: Start a 45m revision session in ${neglected[0] || weak} today.`,
     ];
-    return {
-      source: 'local-engine',
-      reply: lines.join('\n'),
-    };
+    return { source: 'local-engine', botId, reply: lines.join('\n') };
   }
 
   const q = (question || '').trim();
-  const examNote =
-    settings.examCountdown?.title && settings.examCountdown?.date
-      ? ` for ${settings.examCountdown.title} (${settings.examCountdown.date})`
-      : '';
+  const botPrefix =
+    botId === 'tutor'
+      ? `Concept Tutor (${weak})`
+      : botId === 'strategist'
+        ? 'Exam Strategist'
+        : botId === 'accountability'
+          ? 'Diary & Habit Coach'
+          : 'Planner Bot';
 
   return {
     source: 'local-engine',
-    reply: `Based on your current StudySprint data${examNote} (${formatDuration(weeklyProgress.totalMinutes)} in the last 7 days, weakest subject: ${weak}), here is a focused answer for "${q}":\n\nBreak this into a 35-minute active recall block followed by 10 minutes of self-testing on ${weak}. Log the session afterward so your confidence trend and Recovery Mode update automatically.`,
+    botId,
+    reply: `[${botPrefix}] For "${q}":\n\nBased on your ${settings.academicTrack || 'study'} profile (${formatDuration(weeklyProgress.totalMinutes)} in last 7 days, ${pendingTasks.length} pending tasks, weakest subject: ${weak}), dedicate your next 35-minute block to active recall on ${weak} and 10 minutes to checking off your highest-priority task.`,
   };
 }
 
-/**
- * Requests AI coaching from /api/ai-coach (Gemini when configured) with seamless local fallback.
- */
 export async function requestAICoach({
+  botId = 'planner',
   action = 'study_plan',
   settings,
   sessions,
@@ -73,9 +112,15 @@ export async function requestAICoach({
   weakestSubject,
   alerts,
   recoveryPlan,
+  tasks = [],
+  diaryEntries = [],
   question = '',
 }) {
+  const pendingTasks = tasks.filter((t) => !t.completed);
+  const latestDiary = diaryEntries[0];
+
   const payload = {
+    botId,
     action,
     question,
     profile: {
@@ -92,6 +137,9 @@ export async function requestAICoach({
       remainingHours: weeklyProgress.remainingHours,
       weakestSubject: weakestSubject?.hasData ? weakestSubject.subject : null,
       neglectedSubjects: alerts.filter((a) => a.type === 'neglected' && a.subject).map((a) => a.subject),
+      pendingTasksCount: pendingTasks.length,
+      pendingTasks: pendingTasks.slice(0, 5).map((t) => `${t.subject}: ${t.title} (${t.priority})`),
+      latestDiary: latestDiary ? `${latestDiary.date} [${latestDiary.mood}]: ${latestDiary.note}` : '',
       recentTopics: sessions.slice(0, 8).map((s) => `${s.subject}: ${s.topic} (${s.confidence}/5)`),
     },
   };
@@ -115,17 +163,20 @@ export async function requestAICoach({
         }
       }
     } catch {
-      // Offline or network error -> fall through to local engine
+      // Offline or static preview -> fall through
     }
   }
 
   return buildLocalFallback({
+    botId,
     action,
     settings,
     weeklyProgress,
     weakestSubject,
     alerts,
     recoveryPlan,
+    tasks,
+    diaryEntries,
     question,
   });
 }

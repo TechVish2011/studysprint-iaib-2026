@@ -4,25 +4,32 @@ import { AuthModal } from './components/auth/AuthModal';
 import { ConfirmModal } from './components/common/ConfirmModal';
 import { SessionEditModal } from './components/history/SessionEditModal';
 import { AppShell } from './components/layout/AppShell';
+import { InteractiveGuide } from './components/tutorial/InteractiveGuide';
 import { useStudySprint } from './hooks/useStudySprint';
-import { getActiveUser, logoutAccount } from './services/auth';
 import { Achievements } from './pages/Achievements';
 import { Analytics } from './pages/Analytics';
-import { CompetitionArena } from './pages/CompetitionArena';
 import { Challenges } from './pages/Challenges';
+import { CompetitionArena } from './pages/CompetitionArena';
+import { DiaryAndTasks } from './pages/DiaryAndTasks';
+import { LandingPage } from './pages/LandingPage';
 import { Leaderboards } from './pages/Leaderboards';
 import { MyLearning } from './pages/MyLearning';
 import { Overview } from './pages/Overview';
 import { Settings } from './pages/Settings';
 import { StudySessions } from './pages/StudySessions';
+import { getActiveUser, logoutAccount } from './services/auth';
 
 export function App() {
   const [activeUser, setActiveUser] = useState(() => getActiveUser());
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [explainMode, setExplainMode] = useState(false);
 
   const {
     sessions,
     settings,
+    diaryEntries,
+    tasks,
     corruptionNotice,
     dismissCorruptionNotice,
     unlockedToast,
@@ -52,7 +59,11 @@ export function App() {
     removeSubject,
     resetSubjects,
     updateExamCountdown,
-    loadSampleData,
+    addTask,
+    toggleTask,
+    deleteTask,
+    addDiaryEntry,
+    deleteDiaryEntry,
     clearAllData,
   } = useStudySprint(activeUser);
 
@@ -60,6 +71,21 @@ export function App() {
   const [prefillSubject, setPrefillSubject] = useState('');
   const [editingSession, setEditingSession] = useState(null);
   const [deletingSession, setDeletingSession] = useState(null);
+
+  // Strict login gate: deny dashboard access until authenticated
+  if (!activeUser) {
+    return (
+      <LandingPage
+        onAuthSuccess={(user, isNew) => {
+          setActiveUser(user);
+          setActivePage('overview');
+          if (isNew) {
+            setOnboardingOpen(true);
+          }
+        }}
+      />
+    );
+  }
 
   const handleLogSubject = (subjectName) => {
     setPrefillSubject(subjectName || '');
@@ -85,11 +111,14 @@ export function App() {
       sprintScores={sprintScores}
       neglectedCount={neglectedAlertCount}
       studentName={settings.studentName}
-      activeUser={activeUser}
-      onOpenAuth={() => setAuthModalOpen(true)}
+      explainMode={explainMode}
+      onToggleExplainMode={() => setExplainMode((prev) => !prev)}
+      onOpenGuide={() => setGuideOpen(true)}
       onLogout={() => {
         logoutAccount();
         setActiveUser(null);
+        setExplainMode(false);
+        setGuideOpen(false);
       }}
     >
       {corruptionNotice && (
@@ -136,6 +165,8 @@ export function App() {
         <Overview
           sessions={sessions}
           settings={settings}
+          diaryEntries={diaryEntries}
+          tasks={tasks}
           weeklyProgress={weeklyProgress}
           subjectBreakdown={subjectBreakdown}
           weakestSubject={weakestSubject}
@@ -152,8 +183,8 @@ export function App() {
           onLogSubject={handleLogSubject}
           onEditSession={setEditingSession}
           onRequestDelete={setDeletingSession}
-          onLoadSampleData={loadSampleData}
-          onOpenAuth={() => setAuthModalOpen(true)}
+          onOpenOnboarding={() => setOnboardingOpen(true)}
+          onOpenGuide={() => setGuideOpen(true)}
         />
       )}
 
@@ -161,6 +192,8 @@ export function App() {
         <MyLearning
           sessions={sessions}
           settings={settings}
+          diaryEntries={diaryEntries}
+          tasks={tasks}
           weeklyProgress={weeklyProgress}
           weakestSubject={weakestSubject}
           alerts={alerts}
@@ -180,6 +213,19 @@ export function App() {
           onAddSession={addSession}
           onEditSession={setEditingSession}
           onRequestDelete={setDeletingSession}
+        />
+      )}
+
+      {activePage === 'diary' && (
+        <DiaryAndTasks
+          subjects={settings.subjects}
+          tasks={tasks}
+          diaryEntries={diaryEntries}
+          onAddTask={addTask}
+          onToggleTask={toggleTask}
+          onDeleteTask={deleteTask}
+          onAddDiaryEntry={addDiaryEntry}
+          onDeleteDiaryEntry={deleteDiaryEntry}
         />
       )}
 
@@ -230,7 +276,6 @@ export function App() {
           onRemoveSubject={removeSubject}
           onResetSubjects={resetSubjects}
           onUpdateExamCountdown={updateExamCountdown}
-          onLoadSampleData={loadSampleData}
           onClearAllData={clearAllData}
         />
       )}
@@ -262,11 +307,18 @@ export function App() {
       />
 
       <AuthModal
-        isOpen={authModalOpen}
+        isOpen={onboardingOpen}
         currentSettings={settings}
-        onAuthSuccess={(user) => setActiveUser(user)}
         onCompleteOnboarding={(profilePatch) => updateProfile(profilePatch)}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={() => setOnboardingOpen(false)}
+      />
+
+      <InteractiveGuide
+        isOpen={guideOpen}
+        explainMode={explainMode}
+        onToggleExplainMode={() => setExplainMode((prev) => !prev)}
+        onNavigate={handleNavigate}
+        onClose={() => setGuideOpen(false)}
       />
     </AppShell>
   );

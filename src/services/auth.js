@@ -62,7 +62,7 @@ export function getActiveUser() {
     const raw = window.localStorage.getItem(AUTH_CURRENT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.id !== 'string') return null;
+    if (!parsed || typeof parsed.id !== 'string' || parsed.id === 'guest') return null;
     return parsed;
   } catch {
     return null;
@@ -80,7 +80,8 @@ export function setActiveUser(user) {
           id: user.id,
           name: user.name,
           email: user.email || '',
-          isGuest: Boolean(user.isGuest),
+          provider: user.provider || 'email',
+          avatarUrl: user.avatarUrl || '',
         })
       );
     }
@@ -114,13 +115,14 @@ export function registerAccount({ name, email, password }) {
     id: `usr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: cleanName,
     email: cleanEmail,
+    provider: 'email',
     passwordHash: simpleHash(cleanPass),
     createdAt: new Date().toISOString(),
   };
 
   saveUsers([...users, newUser]);
   setActiveUser(newUser);
-  return { ok: true, user: newUser };
+  return { ok: true, user: newUser, isNew: true };
 }
 
 export function loginAccount({ email, password }) {
@@ -138,18 +140,61 @@ export function loginAccount({ email, password }) {
   }
 
   setActiveUser(found);
-  return { ok: true, user: found };
+  return { ok: true, user: found, isNew: false };
 }
 
-export function continueAsGuest(name = 'Student') {
-  const guest = {
-    id: 'guest',
-    name: name.trim() || 'Student',
-    email: '',
-    isGuest: true,
-  };
-  setActiveUser(guest);
-  return guest;
+/**
+ * Parses a Google Identity Services ID token (JWT payload) and signs in or creates the local user.
+ */
+export function loginWithGoogleCredential(credentialJwt) {
+  try {
+    const parts = (credentialJwt || '').split('.');
+    if (parts.length < 2) {
+      return { ok: false, error: 'Invalid Google credential token.' };
+    }
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => `%${(`00${c.charCodeAt(0).toString(16)}`).slice(-2)}`)
+        .join('')
+    );
+    const profile = JSON.parse(jsonPayload);
+    const cleanEmail = (profile.email || '').trim().toLowerCase();
+    const cleanName = (profile.name || cleanEmail.split('@')[0] || 'Student').trim();
+    if (!cleanEmail) {
+      return { ok: false, error: 'Google account did not return an email address.' };
+    }
+
+    const users = loadUsers();
+    let existing = users.find((u) => u.email === cleanEmail);
+    let isNew = false;
+
+    if (!existing) {
+      isNew = true;
+      existing = {
+        id: `usr_g_${profile.sub || Date.now()}`,
+        name: cleanName,
+        email: cleanEmail,
+        provider: 'google',
+        avatarUrl: profile.picture || '',
+        createdAt: new Date().toISOString(),
+      };
+      saveUsers([...users, existing]);
+    } else {
+      existing = {
+        ...existing,
+        name: cleanName,
+        avatarUrl: profile.picture || existing.avatarUrl || '',
+      };
+      saveUsers(users.map((u) => (u.id === existing.id ? existing : u)));
+    }
+
+    setActiveUser(existing);
+    return { ok: true, user: existing, isNew };
+  } catch {
+    return { ok: false, error: 'Failed to verify Google sign-in response.' };
+  }
 }
 
 export function logoutAccount() {

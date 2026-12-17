@@ -19,22 +19,27 @@ import {
 } from '../services/intelligence';
 import { calculateSprintScores } from '../services/scoring';
 import {
-  createSampleSessions,
   createSessionId,
   DEFAULT_SETTINGS,
   DEFAULT_SUBJECTS,
+  loadDiaryEntries,
   loadSessions,
   loadSettings,
+  loadTasks,
+  saveDiaryEntries,
   saveSessions,
   saveSettings,
+  saveTasks,
 } from '../services/storage';
 import { getTodayISO } from '../utils/dates';
 
 export function useStudySprint(activeUser = null) {
-  const userId = activeUser?.id || 'guest';
+  const userId = activeUser?.id || 'default';
 
   const [sessions, setSessions] = useState(() => loadSessions(userId).sessions);
   const [settings, setSettings] = useState(() => loadSettings(userId).settings);
+  const [diaryEntries, setDiaryEntries] = useState(() => loadDiaryEntries(userId));
+  const [tasks, setTasks] = useState(() => loadTasks(userId));
   const [corruptionNotice, setCorruptionNotice] = useState(() => {
     const s = loadSessions(userId);
     const st = loadSettings(userId);
@@ -47,10 +52,12 @@ export function useStudySprint(activeUser = null) {
     const loadedSessions = loadSessions(userId);
     const loadedSettings = loadSettings(userId);
     setSessions(loadedSessions.sessions);
+    setDiaryEntries(loadDiaryEntries(userId));
+    setTasks(loadTasks(userId));
     setSettings((prev) => ({
       ...loadedSettings.settings,
       studentName:
-        activeUser && !activeUser.isGuest && activeUser.name
+        activeUser && activeUser.name
           ? activeUser.name
           : loadedSettings.settings.studentName || prev.studentName,
     }));
@@ -66,6 +73,14 @@ export function useStudySprint(activeUser = null) {
   useEffect(() => {
     saveSettings(settings, userId);
   }, [settings, userId]);
+
+  useEffect(() => {
+    saveDiaryEntries(diaryEntries, userId);
+  }, [diaryEntries, userId]);
+
+  useEffect(() => {
+    saveTasks(tasks, userId);
+  }, [tasks, userId]);
 
   const referenceISO = getTodayISO();
 
@@ -199,6 +214,7 @@ export function useStudySprint(activeUser = null) {
   const weeklyStandings = useMemo(
     () =>
       buildCompetitionStandings({
+        activeUser,
         studentName: settings.studentName,
         schoolName: settings.schoolName,
         weeklyXP: sprintScores.weeklyXP,
@@ -208,6 +224,7 @@ export function useStudySprint(activeUser = null) {
         mode: 'weekly',
       }),
     [
+      activeUser,
       settings.studentName,
       settings.schoolName,
       sprintScores.weeklyXP,
@@ -220,6 +237,7 @@ export function useStudySprint(activeUser = null) {
   const allTimeStandings = useMemo(
     () =>
       buildCompetitionStandings({
+        activeUser,
         studentName: settings.studentName,
         schoolName: settings.schoolName,
         weeklyXP: sprintScores.weeklyXP,
@@ -229,6 +247,7 @@ export function useStudySprint(activeUser = null) {
         mode: 'alltime',
       }),
     [
+      activeUser,
       settings.studentName,
       settings.schoolName,
       sprintScores.weeklyXP,
@@ -318,14 +337,43 @@ export function useStudySprint(activeUser = null) {
     }));
   }, []);
 
-  const loadSampleData = useCallback(() => {
-    const sample = createSampleSessions(getTodayISO(), settings.subjects);
-    setSessions(sortSessionsNewestFirst(sample));
-    setCorruptionNotice(false);
-  }, [settings.subjects]);
+  const addTask = useCallback((taskInput) => {
+    const newTask = {
+      id: `tsk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ...taskInput,
+      completed: false,
+      createdAt: new Date().toISOString(),
+    };
+    setTasks((prev) => [newTask, ...prev]);
+  }, []);
+
+  const toggleTask = useCallback((id) => {
+    setTasks((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+    );
+  }, []);
+
+  const deleteTask = useCallback((id) => {
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const addDiaryEntry = useCallback((entryInput) => {
+    const newEntry = {
+      id: `dry_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ...entryInput,
+      createdAt: new Date().toISOString(),
+    };
+    setDiaryEntries((prev) => [newEntry, ...prev]);
+  }, []);
+
+  const deleteDiaryEntry = useCallback((id) => {
+    setDiaryEntries((prev) => prev.filter((e) => e.id !== id));
+  }, []);
 
   const clearAllData = useCallback(() => {
     setSessions([]);
+    setDiaryEntries([]);
+    setTasks([]);
     setSettings({
       ...DEFAULT_SETTINGS,
       subjects: [...DEFAULT_SUBJECTS],
@@ -344,6 +392,8 @@ export function useStudySprint(activeUser = null) {
   return {
     sessions: sortedSessions,
     settings,
+    diaryEntries,
+    tasks,
     corruptionNotice,
     dismissCorruptionNotice,
     unlockedToast,
@@ -374,7 +424,11 @@ export function useStudySprint(activeUser = null) {
     removeSubject,
     resetSubjects,
     updateExamCountdown,
-    loadSampleData,
+    addTask,
+    toggleTask,
+    deleteTask,
+    addDiaryEntry,
+    deleteDiaryEntry,
     clearAllData,
   };
 }

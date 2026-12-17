@@ -1,4 +1,4 @@
-import { Shield, Swords, Users, School, Info } from 'lucide-react';
+import { Shield, Swords, Users, School } from 'lucide-react';
 import { formatDuration } from '../services/calculations';
 import { LEAGUES } from '../services/scoring';
 
@@ -8,24 +8,19 @@ export function CompetitionArena({
   schoolStandings,
   onNavigate,
 }) {
-  const friendsStandings = weeklyStandings.filter((s) => s.isFriend);
   const { current, next, xpToNext, progressPercent } = sprintScores.league;
 
   return (
     <div className="stack">
       <div className="page-header">
         <div>
-          <div className="page-eyebrow">Compete & Progress</div>
+          <div className="page-eyebrow">Compete &amp; Progress</div>
           <h1 className="page-title">Competition Arena</h1>
           <p className="page-description">
-            Ranked leagues, fair capped XP mechanics, Friends Arena, and School team standings.
+            Ranked leagues, fair capped XP mechanics, and live standings across registered student accounts.
           </p>
         </div>
         <div className="header-actions">
-          <span className="demo-pill">
-            <Info size={14} />
-            Demonstration Mode · Fictional Competitors
-          </span>
           <button
             type="button"
             className="btn btn-primary"
@@ -92,9 +87,9 @@ export function CompetitionArena({
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">Friends Arena (Demo Cohort)</h2>
+              <h2 className="card-title">Registered Accounts Cohort</h2>
               <p className="card-subtitle">
-                Compare weekly XP and streaks against fictional study friends
+                Live weekly XP and streaks from real StudySprint accounts on this device
               </p>
             </div>
             <span className="kpi-icon accent">
@@ -103,7 +98,7 @@ export function CompetitionArena({
           </div>
 
           <div className="stack" style={{ gap: 8 }}>
-            {friendsStandings.map((entry, idx) => (
+            {weeklyStandings.map((entry) => (
               <div
                 key={entry.id}
                 className={`session-item ${entry.isCurrentUser ? 'row-highlight' : ''}`}
@@ -114,7 +109,7 @@ export function CompetitionArena({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <strong style={{ width: 22 }}>#{idx + 1}</strong>
+                  <strong style={{ width: 22 }}>#{entry.rank}</strong>
                   <span className="avatar-circle" style={{ background: entry.avatarColor }}>
                     {entry.initials}
                   </span>
@@ -124,7 +119,6 @@ export function CompetitionArena({
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       {formatDuration(entry.weeklyMinutes)} this week · {entry.streakDays}d streak
-                      {entry.isDemo ? ' · Demo profile' : ''}
                     </div>
                   </div>
                 </div>
@@ -137,9 +131,9 @@ export function CompetitionArena({
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">School Competitions (Demo Teams)</h2>
+              <h2 className="card-title">School &amp; Cohort Standings</h2>
               <p className="card-subtitle">
-                Collective weekly XP toward school team goals
+                Aggregated from real student profiles and their logged XP
               </p>
             </div>
             <span className="kpi-icon">
@@ -178,7 +172,8 @@ export function CompetitionArena({
                       </span>
                     )}
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {school.members.length} members · {formatDuration(school.weeklyMinutes)} combined
+                      {school.members.length} {school.members.length === 1 ? 'member' : 'members'} ·{' '}
+                      {formatDuration(school.weeklyMinutes)} combined
                     </div>
                   </div>
                   <strong>{school.totalWeeklyXP} XP</strong>

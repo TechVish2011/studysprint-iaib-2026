@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Plus, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { validateSubjectName, validateWeeklyGoal } from '../utils/validation';
 
@@ -12,7 +12,6 @@ export function Settings({
   onRemoveSubject,
   onResetSubjects,
   onUpdateExamCountdown,
-  onLoadSampleData,
   onClearAllData,
 }) {
   const [studentName, setStudentName] = useState(settings.studentName || 'Alex Morgan');
@@ -345,9 +344,9 @@ export function Settings({
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Browser Storage & Demonstration Data</h2>
+            <h2 className="card-title">Account Storage</h2>
             <p className="card-subtitle">
-              All records persist locally in browser storage ({sessionsCount} saved sessions).
+              All records persist privately for your account in browser storage ({sessionsCount} saved sessions).
             </p>
           </div>
         </div>
@@ -355,19 +354,11 @@ export function Settings({
         <div className="header-actions">
           <button
             type="button"
-            className="btn btn-secondary"
-            onClick={onLoadSampleData}
-          >
-            <Sparkles size={16} />
-            Load Demo Study Sessions
-          </button>
-          <button
-            type="button"
             className="btn btn-danger"
             onClick={() => setConfirmClearOpen(true)}
           >
             <Trash2 size={16} />
-            Reset All Data
+            Reset Account Data
           </button>
         </div>
       </div>

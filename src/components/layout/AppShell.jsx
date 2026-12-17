@@ -2,20 +2,22 @@ import { useState } from 'react';
 import {
   Award,
   BarChart3,
-  BookOpen,
+  BookHeart,
   Compass,
   Flame,
+  HelpCircle,
   LayoutDashboard,
-  LogIn,
   LogOut,
   Menu,
   NotebookPen,
+  PlayCircle,
   Settings,
   Swords,
   Trophy,
   X,
 } from 'lucide-react';
 import { formatDuration } from '../../services/calculations';
+import { StudySprintLogo } from '../common/StudySprintLogo';
 
 const NAV_GROUPS = [
   {
@@ -24,6 +26,7 @@ const NAV_GROUPS = [
       { id: 'overview', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
       { id: 'learning', label: 'My Learning', shortLabel: 'Learn', icon: Compass },
       { id: 'sessions', label: 'Study Sessions', shortLabel: 'Sessions', icon: NotebookPen },
+      { id: 'diary', label: 'Diary & Tasks', shortLabel: 'Diary', icon: BookHeart },
       { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', icon: BarChart3 },
     ],
   },
@@ -43,8 +46,7 @@ const NAV_GROUPS = [
 ];
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
-
-const MOBILE_PRIMARY_IDS = ['overview', 'learning', 'sessions', 'arena'];
+const MOBILE_PRIMARY_IDS = ['overview', 'sessions', 'diary', 'learning'];
 
 export function AppShell({
   activePage,
@@ -53,8 +55,9 @@ export function AppShell({
   sprintScores,
   neglectedCount,
   studentName,
-  activeUser,
-  onOpenAuth,
+  explainMode,
+  onToggleExplainMode,
+  onOpenGuide,
   onLogout,
   children,
 }) {
@@ -74,13 +77,7 @@ export function AppShell({
     <div className="app-shell">
       <aside className="sidebar" aria-label="Primary navigation">
         <div className="brand">
-          <div className="brand-mark">
-            <BookOpen size={18} />
-          </div>
-          <div>
-            <div className="brand-title">StudySprint</div>
-            <div className="brand-subtitle">Learn. Compete. Improve.</div>
-          </div>
+          <StudySprintLogo size={34} lightText subtitle="Learn. Compete. Improve." />
         </div>
 
         <nav className="sidebar-nav">
@@ -115,12 +112,48 @@ export function AppShell({
         </nav>
 
         <div className="sidebar-footer">
+          <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+            <button
+              type="button"
+              className="nav-item"
+              style={{
+                padding: '7px 9px',
+                fontSize: 12,
+                background: 'rgba(99, 102, 241, 0.2)',
+                color: '#e0e7ff',
+              }}
+              onClick={onOpenGuide}
+            >
+              <span className="nav-item-main">
+                <PlayCircle size={14} />
+                <span>Tutorial &amp; Video</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              title="Hover any button to explain what it does"
+              aria-label="Toggle Explain Buttons mode"
+              className="nav-item"
+              style={{
+                width: 36,
+                padding: '7px',
+                justifyContent: 'center',
+                background: explainMode ? '#4f46e5' : 'rgba(255,255,255,0.08)',
+                color: '#ffffff',
+                flexShrink: 0,
+              }}
+              onClick={onToggleExplainMode}
+            >
+              <HelpCircle size={15} />
+            </button>
+          </div>
+
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              marginBottom: 10,
+              marginBottom: 8,
             }}
           >
             <span style={{ color: '#e2e8f0', fontWeight: 600, fontSize: 12.5 }}>
@@ -151,48 +184,43 @@ export function AppShell({
             />
           </div>
 
-          <div style={{ marginTop: 12, display: 'flex', gap: 6 }}>
-            {activeUser && !activeUser.isGuest ? (
-              <button
-                type="button"
-                className="nav-item"
-                style={{ padding: '7px 10px', fontSize: 12.5, background: 'rgba(255,255,255,0.06)' }}
-                onClick={onLogout}
-              >
-                <span className="nav-item-main">
-                  <LogOut size={14} />
-                  <span>Sign Out</span>
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="nav-item"
-                style={{ padding: '7px 10px', fontSize: 12.5, background: 'rgba(99, 102, 241, 0.22)', color: '#ffffff' }}
-                onClick={onOpenAuth}
-              >
-                <span className="nav-item-main">
-                  <LogIn size={14} />
-                  <span>Sign In / Profile</span>
-                </span>
-              </button>
-            )}
+          <div style={{ marginTop: 10 }}>
+            <button
+              type="button"
+              className="nav-item"
+              style={{ padding: '7px 10px', fontSize: 12.5, background: 'rgba(255,255,255,0.06)' }}
+              onClick={onLogout}
+            >
+              <span className="nav-item-main">
+                <LogOut size={14} />
+                <span>Sign Out</span>
+              </span>
+            </button>
           </div>
         </div>
       </aside>
 
       <div className="main-area">
         <header className="topbar-mobile">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="brand-mark" style={{ width: 28, height: 28, borderRadius: 7 }}>
-              <BookOpen size={15} />
-            </div>
-            <span className="brand-title">StudySprint</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 12, color: '#c7d2fe', fontWeight: 600 }}>
-              {sprintScores.league.current.name} · {sprintScores.weeklyXP} XP
-            </span>
+          <StudySprintLogo size={28} lightText />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              className="mobile-menu-trigger"
+              aria-label="Open tutorial and video guide"
+              onClick={onOpenGuide}
+            >
+              <PlayCircle size={17} />
+            </button>
+            <button
+              type="button"
+              className="mobile-menu-trigger"
+              aria-label="Toggle Explain Buttons mode"
+              style={{ background: explainMode ? '#4f46e5' : undefined }}
+              onClick={onToggleExplainMode}
+            >
+              <HelpCircle size={17} />
+            </button>
             <button
               type="button"
               className="mobile-menu-trigger"
@@ -223,6 +251,17 @@ export function AppShell({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                className="mobile-drawer-item"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onLogout();
+                }}
+              >
+                <LogOut size={17} />
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
         )}
