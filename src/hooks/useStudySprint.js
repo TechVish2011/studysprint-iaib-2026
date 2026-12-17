@@ -30,24 +30,42 @@ import {
 } from '../services/storage';
 import { getTodayISO } from '../utils/dates';
 
-export function useStudySprint() {
-  const initialSessions = useMemo(() => loadSessions(), []);
-  const initialSettings = useMemo(() => loadSettings(), []);
+export function useStudySprint(activeUser = null) {
+  const userId = activeUser?.id || 'guest';
 
-  const [sessions, setSessions] = useState(initialSessions.sessions);
-  const [settings, setSettings] = useState(initialSettings.settings);
-  const [corruptionNotice, setCorruptionNotice] = useState(
-    initialSessions.recoveredFromCorruption || initialSettings.recoveredFromCorruption
-  );
+  const [sessions, setSessions] = useState(() => loadSessions(userId).sessions);
+  const [settings, setSettings] = useState(() => loadSettings(userId).settings);
+  const [corruptionNotice, setCorruptionNotice] = useState(() => {
+    const s = loadSessions(userId);
+    const st = loadSettings(userId);
+    return s.recoveredFromCorruption || st.recoveredFromCorruption;
+  });
   const [unlockedToast, setUnlockedToast] = useState(null);
 
+  // Reload isolated storage whenever the active account changes
   useEffect(() => {
-    saveSessions(sessions);
-  }, [sessions]);
+    const loadedSessions = loadSessions(userId);
+    const loadedSettings = loadSettings(userId);
+    setSessions(loadedSessions.sessions);
+    setSettings((prev) => ({
+      ...loadedSettings.settings,
+      studentName:
+        activeUser && !activeUser.isGuest && activeUser.name
+          ? activeUser.name
+          : loadedSettings.settings.studentName || prev.studentName,
+    }));
+    setCorruptionNotice(
+      loadedSessions.recoveredFromCorruption || loadedSettings.recoveredFromCorruption
+    );
+  }, [userId, activeUser]);
 
   useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
+    saveSessions(sessions, userId);
+  }, [sessions, userId]);
+
+  useEffect(() => {
+    saveSettings(settings, userId);
+  }, [settings, userId]);
 
   const referenceISO = getTodayISO();
 
@@ -301,10 +319,10 @@ export function useStudySprint() {
   }, []);
 
   const loadSampleData = useCallback(() => {
-    const sample = createSampleSessions(getTodayISO());
+    const sample = createSampleSessions(getTodayISO(), settings.subjects);
     setSessions(sortSessionsNewestFirst(sample));
     setCorruptionNotice(false);
-  }, []);
+  }, [settings.subjects]);
 
   const clearAllData = useCallback(() => {
     setSessions([]);

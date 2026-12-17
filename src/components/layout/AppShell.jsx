@@ -6,6 +6,8 @@ import {
   Compass,
   Flame,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   Menu,
   NotebookPen,
   Settings,
@@ -51,6 +53,9 @@ export function AppShell({
   sprintScores,
   neglectedCount,
   studentName,
+  activeUser,
+  onOpenAuth,
+  onLogout,
   children,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -144,6 +149,34 @@ export function AppShell({
               className="sidebar-progress-fill"
               style={{ width: `${weeklyProgress.progressPercent}%` }}
             />
+          </div>
+
+          <div style={{ marginTop: 12, display: 'flex', gap: 6 }}>
+            {activeUser && !activeUser.isGuest ? (
+              <button
+                type="button"
+                className="nav-item"
+                style={{ padding: '7px 10px', fontSize: 12.5, background: 'rgba(255,255,255,0.06)' }}
+                onClick={onLogout}
+              >
+                <span className="nav-item-main">
+                  <LogOut size={14} />
+                  <span>Sign Out</span>
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="nav-item"
+                style={{ padding: '7px 10px', fontSize: 12.5, background: 'rgba(99, 102, 241, 0.22)', color: '#ffffff' }}
+                onClick={onOpenAuth}
+              >
+                <span className="nav-item-main">
+                  <LogIn size={14} />
+                  <span>Sign In / Profile</span>
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </aside>

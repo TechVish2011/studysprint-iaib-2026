@@ -34,6 +34,22 @@ test.describe('StudySprint Competitive Platform Verification', () => {
     await expect(page.getByTestId('kpi-weakest-subject')).toHaveText('No ratings yet');
     await expect(page.getByText('No study history yet')).toBeVisible();
 
+    // Test AI Study Strategist
+    await page.getByRole('button', { name: 'Generate 3-Day AI Plan' }).click();
+    await expect(page.getByText(/Priority Catch-Up|Core Focus/i)).toBeVisible();
+
+    // Test Sign Up + Student Profile Onboarding flow
+    await page.getByRole('button', { name: 'Personalize Profile / Sign In' }).click();
+    await page.getByRole('button', { name: 'Create Account' }).click();
+    await page.locator('#auth-signup-name').fill('Rohan Verma');
+    await page.locator('#auth-signup-email').fill('rohan@example.com');
+    await page.locator('#auth-signup-password').fill('secret123');
+    await page.getByRole('button', { name: 'Create & Personalize' }).click();
+    await page.locator('#onb-school').fill('National Public School');
+    await page.getByRole('button', { name: 'Save Profile & Start Studying' }).click();
+    await expect(page.getByRole('heading', { name: 'Welcome back, Rohan Verma' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sign Out' }).click();
+
     // 2. Navigate to Study Sessions & verify validation
     await page.locator('.sidebar').getByRole('button', { name: 'Study Sessions', exact: true }).click();
     await page.getByRole('button', { name: 'Save Study Session' }).click();

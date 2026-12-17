@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Trophy,
 } from 'lucide-react';
+import { AICoachCard } from '../components/ai/AICoachCard';
 import { SmartAlertsPanel } from '../components/alerts/SmartAlertsPanel';
 import { ConfidenceBySubjectChart } from '../components/charts/ConfidenceBySubjectChart';
 import { DailyTrendChart } from '../components/charts/DailyTrendChart';
@@ -32,6 +33,7 @@ export function Overview({
   alerts,
   weekOverWeek,
   streaks,
+  recoveryPlan,
   sprintScores,
   weeklyStandings,
   challenges,
@@ -41,6 +43,7 @@ export function Overview({
   onEditSession,
   onRequestDelete,
   onLoadSampleData,
+  onOpenAuth,
 }) {
   const recentSessions = sessions.slice(0, 5);
   const todayISO = getTodayISO();
@@ -71,6 +74,15 @@ export function Overview({
         </div>
 
         <div className="header-actions">
+          {!settings.onboardingCompleted && onOpenAuth && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onOpenAuth}
+            >
+              Personalize Profile / Sign In
+            </button>
+          )}
           {sessions.length === 0 && (
             <button
               type="button"
@@ -192,6 +204,15 @@ export function Overview({
       </div>
 
       <SmartAlertsPanel alerts={alerts} onAction={onLogSubject} />
+
+      <AICoachCard
+        settings={settings}
+        sessions={sessions}
+        weeklyProgress={weeklyProgress}
+        weakestSubject={weakestSubject}
+        alerts={alerts}
+        recoveryPlan={recoveryPlan}
+      />
 
       <div className="grid-2">
         <div className="card">

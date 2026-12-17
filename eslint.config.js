@@ -31,7 +31,7 @@ export default [
     },
   },
   {
-    files: ['playwright.config.js', 'tests/**/*.js', 'vite.config.js'],
+    files: ['playwright.config.js', 'tests/**/*.js', 'vite.config.js', 'api/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       globals: {

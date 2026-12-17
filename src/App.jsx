@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { AlertTriangle, Award, X } from 'lucide-react';
+import { AuthModal } from './components/auth/AuthModal';
 import { ConfirmModal } from './components/common/ConfirmModal';
 import { SessionEditModal } from './components/history/SessionEditModal';
 import { AppShell } from './components/layout/AppShell';
 import { useStudySprint } from './hooks/useStudySprint';
+import { getActiveUser, logoutAccount } from './services/auth';
 import { Achievements } from './pages/Achievements';
 import { Analytics } from './pages/Analytics';
 import { CompetitionArena } from './pages/CompetitionArena';
@@ -15,6 +17,9 @@ import { Settings } from './pages/Settings';
 import { StudySessions } from './pages/StudySessions';
 
 export function App() {
+  const [activeUser, setActiveUser] = useState(() => getActiveUser());
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
   const {
     sessions,
     settings,
@@ -49,7 +54,7 @@ export function App() {
     updateExamCountdown,
     loadSampleData,
     clearAllData,
-  } = useStudySprint();
+  } = useStudySprint(activeUser);
 
   const [activePage, setActivePage] = useState('overview');
   const [prefillSubject, setPrefillSubject] = useState('');
@@ -80,6 +85,12 @@ export function App() {
       sprintScores={sprintScores}
       neglectedCount={neglectedAlertCount}
       studentName={settings.studentName}
+      activeUser={activeUser}
+      onOpenAuth={() => setAuthModalOpen(true)}
+      onLogout={() => {
+        logoutAccount();
+        setActiveUser(null);
+      }}
     >
       {corruptionNotice && (
         <div className="banner warning" style={{ marginBottom: 18 }} role="status">
@@ -132,6 +143,7 @@ export function App() {
           alerts={alerts}
           weekOverWeek={weekOverWeek}
           streaks={streaks}
+          recoveryPlan={recoveryPlan}
           sprintScores={sprintScores}
           weeklyStandings={weeklyStandings}
           challenges={challenges}
@@ -141,6 +153,7 @@ export function App() {
           onEditSession={setEditingSession}
           onRequestDelete={setDeletingSession}
           onLoadSampleData={loadSampleData}
+          onOpenAuth={() => setAuthModalOpen(true)}
         />
       )}
 
@@ -148,6 +161,8 @@ export function App() {
         <MyLearning
           sessions={sessions}
           settings={settings}
+          weeklyProgress={weeklyProgress}
+          weakestSubject={weakestSubject}
           alerts={alerts}
           revisionPriorities={revisionPriorities}
           subjectBreakdown={subjectBreakdown}
@@ -244,6 +259,14 @@ export function App() {
           }
           setDeletingSession(null);
         }}
+      />
+
+      <AuthModal
+        isOpen={authModalOpen}
+        currentSettings={settings}
+        onAuthSuccess={(user) => setActiveUser(user)}
+        onCompleteOnboarding={(profilePatch) => updateProfile(profilePatch)}
+        onClose={() => setAuthModalOpen(false)}
       />
     </AppShell>
   );

@@ -16,6 +16,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { AICoachCard } from '../components/ai/AICoachCard';
 import { SmartAlertsPanel } from '../components/alerts/SmartAlertsPanel';
 import { EmptyState } from '../components/common/EmptyState';
 import { formatDuration } from '../services/calculations';
@@ -31,6 +32,8 @@ function getUrgencyBadgeClass(urgency) {
 export function MyLearning({
   sessions,
   settings,
+  weeklyProgress,
+  weakestSubject,
   alerts,
   revisionPriorities,
   subjectBreakdown,
@@ -83,6 +86,15 @@ export function MyLearning({
       </div>
 
       <SmartAlertsPanel alerts={alerts} onAction={onLogSubject} />
+
+      <AICoachCard
+        settings={settings}
+        sessions={sessions}
+        weeklyProgress={weeklyProgress}
+        weakestSubject={weakestSubject}
+        alerts={alerts}
+        recoveryPlan={recoveryPlan}
+      />
 
       <div className="grid-2">
         <div className="card">

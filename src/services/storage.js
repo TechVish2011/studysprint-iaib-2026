@@ -3,6 +3,19 @@ import { addDaysISO, getTodayISO, parseLocalDate } from '../utils/dates.js';
 export const SESSIONS_STORAGE_KEY = 'studysprint_sessions_v1';
 export const SETTINGS_STORAGE_KEY = 'studysprint_settings_v1';
 
+export function getStorageKeys(userId = 'guest') {
+  if (!userId || userId === 'guest') {
+    return {
+      sessionsKey: SESSIONS_STORAGE_KEY,
+      settingsKey: SETTINGS_STORAGE_KEY,
+    };
+  }
+  return {
+    sessionsKey: `studysprint_sessions_${userId}`,
+    settingsKey: `studysprint_settings_${userId}`,
+  };
+}
+
 export const DEFAULT_SUBJECTS = [
   'Mathematics',
   'Science',
@@ -15,8 +28,10 @@ export const DEFAULT_SUBJECTS = [
 
 export const DEFAULT_SETTINGS = {
   schemaVersion: 2,
-  studentName: 'Alex Morgan',
+  studentName: 'Student',
   schoolName: 'Summit Prep',
+  academicTrack: 'Class 9–10 (Boards)',
+  onboardingCompleted: false,
   weeklyGoalHours: 14,
   subjects: [...DEFAULT_SUBJECTS],
   examCountdown: {
@@ -58,9 +73,10 @@ export function createSessionId() {
 /**
  * Loads sessions from localStorage, recovering gracefully from empty or corrupted storage.
  */
-export function loadSessions() {
+export function loadSessions(userId = 'guest') {
+  const { sessionsKey } = getStorageKeys(userId);
   try {
-    const raw = window.localStorage.getItem(SESSIONS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(sessionsKey);
     if (raw === null || raw === '') {
       return { sessions: [], recoveredFromCorruption: false };
     }
@@ -88,9 +104,10 @@ export function loadSessions() {
 /**
  * Persists sessions array to localStorage.
  */
-export function saveSessions(sessions) {
+export function saveSessions(sessions, userId = 'guest') {
+  const { sessionsKey } = getStorageKeys(userId);
   try {
-    window.localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+    window.localStorage.setItem(sessionsKey, JSON.stringify(sessions));
     return true;
   } catch {
     return false;
@@ -100,9 +117,10 @@ export function saveSessions(sessions) {
 /**
  * Loads settings from localStorage with fallback defaults for missing or corrupted fields.
  */
-export function loadSettings() {
+export function loadSettings(userId = 'guest') {
+  const { settingsKey } = getStorageKeys(userId);
   try {
-    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(settingsKey);
     if (raw === null || raw === '') {
       return { settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] }, recoveredFromCorruption: false };
     }
@@ -144,11 +162,20 @@ export function loadSettings() {
         ? parsed.schoolName.trim().slice(0, 50)
         : DEFAULT_SETTINGS.schoolName;
 
+    const academicTrack =
+      typeof parsed.academicTrack === 'string' && parsed.academicTrack.trim()
+        ? parsed.academicTrack.trim()
+        : DEFAULT_SETTINGS.academicTrack;
+
+    const onboardingCompleted = Boolean(parsed.onboardingCompleted);
+
     return {
       settings: {
         schemaVersion: 2,
         studentName,
         schoolName,
+        academicTrack,
+        onboardingCompleted,
         weeklyGoalHours: goal,
         subjects,
         examCountdown: {
@@ -166,9 +193,10 @@ export function loadSettings() {
 /**
  * Persists settings to localStorage.
  */
-export function saveSettings(settings) {
+export function saveSettings(settings, userId = 'guest') {
+  const { settingsKey } = getStorageKeys(userId);
   try {
-    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    window.localStorage.setItem(settingsKey, JSON.stringify(settings));
     return true;
   } catch {
     return false;
@@ -176,20 +204,20 @@ export function saveSettings(settings) {
 }
 
 /**
- * Builds deterministic fictional sample sessions anchored to the user's current local date.
+ * Builds deterministic fictional sample sessions anchored to the user's subjects & local date.
  */
-export function createSampleSessions(referenceISO = getTodayISO()) {
+export function createSampleSessions(referenceISO = getTodayISO(), subjects = DEFAULT_SUBJECTS) {
   const now = new Date().toISOString();
+  const s = (idx) => subjects[idx % subjects.length] || 'Mathematics';
   const samples = [
-    { offset: 0, subject: 'Mathematics', topic: 'Quadratic Equations & Discriminants', minutes: 75, confidence: 4 },
-    { offset: 0, subject: 'Artificial Intelligence', topic: 'Decision Trees & Entropy Basics', minutes: 50, confidence: 5 },
-    { offset: -1, subject: 'English', topic: 'Analytical Paragraph Writing Practice', minutes: 45, confidence: 4 },
-    { offset: -2, subject: 'Social Science', topic: 'Print Culture and Modern World Notes', minutes: 60, confidence: 3 },
-    { offset: -2, subject: 'Mathematics', topic: 'Trigonometric Identities Timed Set', minutes: 55, confidence: 3 },
-    { offset: -4, subject: 'Science', topic: 'Carbon Compounds & Functional Groups', minutes: 65, confidence: 2 },
-    { offset: -5, subject: 'Hindi', topic: 'Grammar — Vakya Bhed Exercises', minutes: 40, confidence: 3 },
-    { offset: -6, subject: 'Artificial Intelligence', topic: 'Confusion Matrix & Model Evaluation', minutes: 50, confidence: 4 },
-    { offset: -8, subject: 'Science', topic: 'Refraction Through Lenses Numericals', minutes: 50, confidence: 2 },
+    { offset: 0, subject: s(0), topic: `${s(0)} — Core Problem Set`, minutes: 75, confidence: 4 },
+    { offset: 0, subject: s(1), topic: `${s(1)} — Concept Review & Notes`, minutes: 50, confidence: 5 },
+    { offset: -1, subject: s(2), topic: `${s(2)} — Timed Practice Drill`, minutes: 45, confidence: 4 },
+    { offset: -2, subject: s(3), topic: `${s(3)} — Summary & Flashcards`, minutes: 60, confidence: 3 },
+    { offset: -2, subject: s(0), topic: `${s(0)} — Past Paper Questions`, minutes: 55, confidence: 3 },
+    { offset: -4, subject: s(4), topic: `${s(4)} — Weak Topic Revision`, minutes: 65, confidence: 2 },
+    { offset: -5, subject: s(2), topic: `${s(2)} — Quick Recall Check`, minutes: 40, confidence: 3 },
+    { offset: -8, subject: s(4), topic: `${s(4)} — Foundational Exercises`, minutes: 50, confidence: 2 },
   ];
 
   return samples.map((entry, idx) => ({
