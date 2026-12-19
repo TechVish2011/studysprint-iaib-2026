@@ -19,17 +19,35 @@ import { Overview } from './pages/Overview';
 import { PlanYourFuture } from './pages/PlanYourFuture';
 import { Settings } from './pages/Settings';
 import { StudySessions } from './pages/StudySessions';
-import { getActiveUser, logoutAccount } from './services/auth';
+import { logoutAccount, subscribeToAuth } from './services/auth';
 import { getStorageKeys } from './services/storage';
 import { getTodayISO } from './utils/dates';
 
 export function App() {
-  const [activeUser, setActiveUser] = useState(() => getActiveUser());
+  const [activeUser, setActiveUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState('');
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [explainMode, setExplainMode] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState(() => window.localStorage.getItem('studysprint_theme') || 'light');
+
+  useEffect(
+    () =>
+      subscribeToAuth(
+        (user) => {
+          setActiveUser(user);
+          setAuthLoading(false);
+          setAuthError('');
+        },
+        (error) => {
+          setAuthError(error.message || 'Could not restore your sign-in session.');
+          setAuthLoading(false);
+        }
+      ),
+    []
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -50,10 +68,12 @@ export function App() {
   const {
     sessions,
     settings,
+    localDataReady,
     diaryEntries,
     tasks,
     flashcards,
     corruptionNotice,
+    syncNotice,
     dismissCorruptionNotice,
     unlockedToast,
     dismissUnlockedToast,
@@ -99,18 +119,35 @@ export function App() {
   const [editingSession, setEditingSession] = useState(null);
   const [deletingSession, setDeletingSession] = useState(null);
 
+  if (authLoading) {
+    return (
+      <main className="landing-root" role="status" aria-live="polite">
+        <p>Checking your StudySprint account…</p>
+      </main>
+    );
+  }
+
   // Strict login gate: deny dashboard access until authenticated
   if (!activeUser) {
     return (
       <LandingPage
+        authError={authError}
         onAuthSuccess={(user, isNew) => {
-          setActiveUser(user);
+          setActiveUser((current) => (current?.id === user.id ? current : user));
           setActivePage('overview');
           if (isNew) {
             setOnboardingOpen(true);
           }
         }}
       />
+    );
+  }
+
+  if (!localDataReady) {
+    return (
+      <main className="landing-root" role="status" aria-live="polite">
+        <p>Loading your StudySprint data…</p>
+      </main>
     );
   }
 
@@ -144,13 +181,18 @@ export function App() {
       onOpenCommandPalette={() => setPaletteOpen(true)}
       theme={theme}
       onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-      onLogout={() => {
-        logoutAccount();
+      onLogout={async () => {
+        await logoutAccount();
         setActiveUser(null);
         setExplainMode(false);
         setGuideOpen(false);
       }}
     >
+      {syncNotice && (
+        <div className="banner warning" style={{ marginBottom: 18 }} role="status">
+          {syncNotice}
+        </div>
+      )}
       {corruptionNotice && (
         <div className="banner warning" style={{ marginBottom: 18 }} role="status">
           <div className="banner-main">

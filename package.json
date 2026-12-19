@@ -9,10 +9,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test:unit": "node --test tests/calculations.test.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

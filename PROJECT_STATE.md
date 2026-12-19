@@ -1,41 +1,40 @@
-# PROJECT_STATE.md — StudySprint (IAIB 2026)
+# StudySprint Project State
 
-## Project Objective
-Build **StudySprint** (*Learn. Compete. Improve.*), a complete competitive learning intelligence web application for **Ignite AI Buildathon 2026 (BUILD – Education)** using React, Vite, Recharts, Lucide React, and `localStorage`, with zero backend or authentication.
+## Objective
 
-## Current Stage
-**v2 Competitive Learning Platform — Verified & Deployed to Vercel**
+StudySprint is a React/Vite study-planning and focus application for Ignite AI Buildathon 2026. Its web app includes study tracking, analytics, a Focus Shield, AI study tools, and competitive leaderboards; the Android app wraps the web experience and provides a native AccessibilityService.
 
-## Deployment
-- **Production URL:** `https://studysprint-sand.vercel.app`
-- **Deployment URL:** `https://studysprint-9m3mt682z-indus-mi-nd-lab.vercel.app`
-- **Inspector URL:** `https://vercel.com/indus-mi-nd-lab/studysprint/4SBbPNS1h281s8V1ocpMafnH5Nbo`
-- **Note:** Vercel team default `vercel_authentication` deployment protection is active; disable it in Vercel Project Settings → Deployment Protection before public IAIB evaluation.
+## Current Architecture
 
-## Architecture (9 Modules)
-- `Overview.jsx` — Central command centre (welcome, student display name, rolling 7d stats, competitive rank & league, smart alerts, charts, leaderboard/challenge previews, recent activity).
-- `MyLearning.jsx` — Weakness Radar, sustainable Recovery Mode planner, and interactive What-If schedule simulator.
-- `StudySessions.jsx` — F1 validated session form, Focus Timer, and F2–F4 searchable/filterable History with Edit Modal & Confirmed Delete.
-- `Analytics.jsx` — 7d/14d trends, subject distribution, confidence comparison, week-over-week delta, streaks, and Subject Intelligence table.
-- `CompetitionArena.jsx` — Ranked Leagues (`Bronze` → `Master`), Fair Capped Scoring breakdown, Friends Arena (demo cohort), and School Competitions (demo teams).
-- `Leaderboards.jsx` — Top-3 Podium, Weekly vs All-Time rankings, search & league filters, highlighted live student position (clearly labelled demo peers).
-- `Challenges.jsx` — 5 dynamic rolling 7-day challenges calculated from stored records.
-- `Achievements.jsx` — 7 unlockable badges with progress bars and unlock toast notifications.
-- `Settings.jsx` — Local profile (display name & school), weekly goal, custom subjects, exam countdown, demo session loader, and full reset.
+- **Authentication:** Firebase Authentication for email/password and Google sign-in. Authentication is disabled until all required Firebase web settings are configured.
+- **Study data:** Firestore stores per-user study data, protected by `firestore.rules`; `localStorage` remains the device cache and supports migration from legacy local accounts.
+- **Leaderboards:** Firestore-backed, opt-in public profiles. Scores are computed on the client and are not independently verified.
+- **AI Coach:** `api/ai-coach.js` requires the server-only `GEMINI_API_KEY` Vercel environment variable. The app identifies when it uses its local fallback.
+- **Offline web app:** `public/sw.js` uses network-first navigation with a cached app-shell fallback and does not cache API responses.
+- **Android:** `android-app/` includes the native focus-shield bridge, Google Credential Manager sign-in, WebView back navigation, JavaScript dialogs, and offline error handling.
 
-## Services & Utilities
-- `src/utils/dates.js`, `src/utils/validation.js`
-- `src/services/storage.js`, `src/services/calculations.js`, `src/services/alerts.js`
-- `src/services/scoring.js`, `src/services/challenges.js`, `src/services/achievements.js`, `src/services/competition.js`, `src/services/intelligence.js`
-- `src/hooks/useStudySprint.js`
+## Vercel Deployment
 
-## Verification Results
-- `npm run test:unit`: **7/7 passed**
-- `npm run lint`: **0 errors**
-- `npm run build`: **Passed** (`dist/` static bundle)
-- `npx playwright test`: **1/1 passed** across all 9 pages, F1–F6 requirements, corrupted storage recovery, zero console errors, and `320px`, `375px`, `390px`, `768px`, `1280px` viewports.
-- `graphify`: Codebase AST graph generated (`graphify-out/`, gitignored).
-- `GitHub Copilot CLI`: Not installed on local machine (`copilot` shim prompted installation); execution completed directly to minimize overhead.
+- **Project:** `studysprint`
+- **Production URL:** `https://studysprint-os.vercel.app`
+- **Other configured domain:** `https://studysprint-sand.vercel.app`
+- **Last inspected production source:** `master` at `92a4f6479bb5ccf911c35e37c8964023653ca503`.
+- The changes in this branch have not been deployed to production.
+- The last environment inspection found `VITE_GOOGLE_CLIENT_ID`, but no Firebase web settings or `GEMINI_API_KEY`. The old Google Identity Services variable is no longer used by the app.
 
-## Next Action
-- Deploy static production build to Vercel and verify public live URL.
+## Configuration Required Before Production
+
+1. Create or select a Firebase project; enable Email/Password and Google providers, create a Firestore database, and authorize `studysprint-os.vercel.app` and other intended domains.
+2. Set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID` in the required Vercel environments, then redeploy.
+3. Set `GEMINI_API_KEY` directly in Vercel as a server-only variable; do not use a `VITE_` prefix.
+4. Deploy `firestore.rules` to the selected Firebase project.
+5. For Android Google sign-in, register package `com.studysprint.focus` with the correct signing fingerprints and provide the Google web client ID to the Android Gradle property `googleWebClientId`.
+6. Exercise the Google OAuth flow from the deployed site and from the Android app. Google Console authorized origins, Firebase authorized domains, and Android signing configuration must match the actual deployment/build.
+
+See [docs/VERCEL_AND_FIREBASE_SETUP.md](docs/VERCEL_AND_FIREBASE_SETUP.md) for the setup steps.
+
+## Scope Notes
+
+- The prior audit's claim that the focus-shield JavaScript bridge was unused is outdated: `FocusModePanel.jsx` calls `window.StudySprintAndroid`.
+- No `scratch-*` directories were present during the initial repository inspection.
+- Do not describe the branch changes as live until the required Firebase and Gemini configuration is in place and the deployment is verified.

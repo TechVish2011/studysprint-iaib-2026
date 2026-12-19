@@ -12,14 +12,14 @@ StudySprint is a browser-first, offline-capable Student Learning OS combining ro
 
 | Module | What It Delivers |
 |---|---|
-| **4-Step Welcome Experience** | Split-screen StudySprint intro with vertical focus reel (`IntroFlow.jsx`), brand reveal, optional 36s narrated walkthrough, and private account login gate. |
+| **4-Step Welcome Experience** | Split-screen StudySprint intro with vertical focus reel (`IntroFlow.jsx`), brand reveal, optional 36s narrated walkthrough, and Firebase-backed account login gate. |
 | **Command Centre (`Overview`)** | Rolling 7-day study hours, weekly target progress, remaining time, weakest subject radar, dynamic neglected-subject & goal alerts, and `⌘K` / `Ctrl+K` Command Palette. |
 | **Study Sessions & Focus Shield** | Full CRUD session logging with validation, duplicate prevention, offline Web Audio Focus Studio (`brown`, `rain`, `pulse`), and **Focus Shield App Blocker** (`FocusModePanel.jsx`). |
 | **Android App & App Blocker (`android-app/`)** | Native Android Kotlin WebView + `AccessibilityService` (`FocusBlockerService.kt`) that blocks distracting apps (`Instagram`, `YouTube`, `WhatsApp`, `Snapchat`, etc.) during active sprints, plus PWA install (`manifest.webmanifest`). |
 | **Diary & Task Manager (`DiaryAndTasks`)** | Priority tasks with **List View** and **Kanban Board** (`To Do`, `Doing`, `Done`), plus daily mood & reflection journaling. |
 | **My Learning (`MyLearning`)** | **4 Personalized AI Bots** (Planner, Concept Tutor, Exam Strategist, Diary & Habit) with 1-click `+ Add to Tasks` & `Start 25m Sprint` actions, plus **SM-2 Spaced Repetition Flashcards**. |
 | **Analytics (`Analytics`)** | 7-day & 14-day trends, subject time & confidence charts, **12-Week Focus Heatmap**, **5-Axis Learning DNA Radar**, Recovery Mode, and What-If Simulator. |
-| **Competition Arena & Leaderboards** | Fair daily-capped XP scoring, Bronze → Master league progression, weekly challenges, achievement badges, and real registered student standings (zero fake demo profiles). |
+| **Competition Arena & Leaderboards** | Fair daily-capped XP scoring, Bronze → Master league progression, weekly challenges, achievement badges, and opt-in shared student standings. |
 | **Plan Your Future (`PlanYourFuture`)** | AI Student Insights & 4–8 week trajectory forecasts (Gemini 2.5 Flash API key + transparent local fallback), ranked career pathways with 12-month roadmaps, and AI Career Mentor. |
 | **Interactive Tutorial & Explain Mode** | Step-by-step guided tour, narrated live walkthrough (`public/studysprint-tutorial.mp4`), and tap/hover **Explain Any Button (`?`)** stepper mode. |
 
@@ -38,7 +38,8 @@ StudySprint is a browser-first, offline-capable Student Learning OS combining ro
 ## Tech Stack & Architecture
 
 - **Frontend:** React 19, Vite 6, Recharts, Lucide React, Modern CSS (`Light` & `Dark` themes, `100dvh` mobile support)
-- **Persistence:** Client-side `localStorage` with schema versioning (`schemaVersion: 3`), malformed-storage recovery, and JSON backup export
+- **Authentication & persistence:** Firebase Authentication (email/password and Google) with private Firestore study data, local-device cache, legacy local-data migration, and opt-in leaderboard profiles. Firebase configuration is required to enable account sign-in and cloud sync.
+- **AI services:** The Vercel API route requires the server-only `GEMINI_API_KEY`; when unavailable, the UI explicitly identifies its local fallback.
 - **Mobile / Android:** PWA (`public/manifest.webmanifest`) + native Kotlin `AccessibilityService` project (`android-app/`) + GitHub Actions APK build workflow (`.github/workflows/build-apk.yml`)
 - **Testing & QA:** Node built-in unit tests (`tests/calculations.test.mjs`), ESLint, and Playwright E2E (`tests/studysprint.spec.js`)
 
@@ -81,6 +82,14 @@ npm run build
 # Run Playwright E2E tests
 npx playwright test
 ```
+
+The authenticated full-platform Playwright flow is skipped unless `STUDYSPRINT_E2E_FIREBASE_TEST=true` is set and the app is built against a dedicated Firebase test project. Never run account-creation tests against production.
+
+## Firebase & Vercel Setup
+
+Follow [the Firebase and Vercel setup guide](docs/VERCEL_AND_FIREBASE_SETUP.md) before deploying account sign-in, cloud sync, or live AI.
+
+The browser Firebase settings use `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. Set `GEMINI_API_KEY` as a server-only Vercel variable; never expose it with a `VITE_` prefix. Leaderboard entries are shared only when a user opts in. Current client-computed scores are not tamper-proof and should not be used for prizes or high-stakes ranking.
 
 ### Building the Android Focus Shield APK
 

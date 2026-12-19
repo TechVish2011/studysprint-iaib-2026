@@ -149,6 +149,7 @@ export async function requestAICoach({
     (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
     (window.location.port === '4173' || window.location.port === '5173');
 
+  let apiNotice = '';
   if (!isStaticLocalServer) {
     try {
       const res = await fetch('/api/ai-coach', {
@@ -161,13 +162,21 @@ export async function requestAICoach({
         if (data && data.source === 'gemini' && data.reply) {
           return data;
         }
+        if (data?.source === 'fallback') {
+          apiNotice =
+            data.reason === 'GEMINI_API_KEY not configured on server'
+              ? 'Live Gemini is not configured on this Vercel deployment. Showing the local study engine instead.'
+              : 'Live Gemini is unavailable right now. Showing the local study engine instead.';
+        }
+      } else {
+        apiNotice = 'The live AI service returned an error. Showing the local study engine instead.';
       }
     } catch {
-      // Offline or static preview -> fall through
+      apiNotice = 'The live AI service could not be reached. Showing the local study engine instead.';
     }
   }
 
-  return buildLocalFallback({
+  const fallback = buildLocalFallback({
     botId,
     action,
     settings,
@@ -179,4 +188,5 @@ export async function requestAICoach({
     diaryEntries,
     question,
   });
+  return apiNotice ? { ...fallback, apiNotice } : fallback;
 }

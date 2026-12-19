@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   schoolName: '',
   academicTrack: 'Class 9–10 (Boards)',
   onboardingCompleted: false,
+  shareOnLeaderboard: false,
   weeklyGoalHours: 14,
   subjects: [...DEFAULT_SUBJECTS],
   examCountdown: {
@@ -161,6 +162,7 @@ export function loadSettings(userId) {
         schoolName,
         academicTrack,
         onboardingCompleted: Boolean(parsed.onboardingCompleted),
+        shareOnLeaderboard: Boolean(parsed.shareOnLeaderboard),
         weeklyGoalHours: goal,
         subjects,
         examCountdown: {

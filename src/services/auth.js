@@ -1,5 +1,20 @@
+import {
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  getAdditionalUserInfo,
+  onAuthStateChanged,
+  signInWithCredential,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
+import { getStorageKeys } from './storage';
+import { getFlashcardsStorageKey } from './flashcards';
+import { validateRegistrationInput } from './authValidation';
+import { auth, isFirebaseConfigured } from './firebase';
+
 export const AUTH_USERS_KEY = 'studysprint_users_v1';
-export const AUTH_CURRENT_KEY = 'studysprint_active_user_v1';
 
 export const ACADEMIC_TRACKS = [
   {
@@ -28,16 +43,7 @@ export const ACADEMIC_TRACKS = [
   },
 ];
 
-function simpleHash(str) {
-  let hash = 2166136261;
-  for (let i = 0; i < str.length; i += 1) {
-    hash ^= str.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(16);
-}
-
-export function loadUsers() {
+function loadLegacyUsers() {
   try {
     const raw = window.localStorage.getItem(AUTH_USERS_KEY);
     if (!raw) return [];
@@ -48,155 +54,171 @@ export function loadUsers() {
   }
 }
 
-function saveUsers(users) {
-  try {
-    window.localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
-    return true;
-  } catch {
-    return false;
-  }
-}
+function migrateLegacyData(user) {
+  const legacyUser = loadLegacyUsers().find(
+    (candidate) => candidate.email?.toLowerCase() === user.email?.toLowerCase()
+  );
+  if (!legacyUser || legacyUser.id === user.uid) return;
 
-export function getActiveUser() {
+  const legacyKeys = getStorageKeys(legacyUser.id);
+  const newKeys = getStorageKeys(user.uid);
+  const migrationKeys = [
+    [legacyKeys.sessionsKey, newKeys.sessionsKey],
+    [legacyKeys.settingsKey, newKeys.settingsKey],
+    [legacyKeys.diaryKey, newKeys.diaryKey],
+    [legacyKeys.tasksKey, newKeys.tasksKey],
+    [getFlashcardsStorageKey(legacyUser.id), getFlashcardsStorageKey(user.uid)],
+  ];
   try {
-    const raw = window.localStorage.getItem(AUTH_CURRENT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.id !== 'string' || parsed.id === 'guest') return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-export function setActiveUser(user) {
-  try {
-    if (!user) {
-      window.localStorage.removeItem(AUTH_CURRENT_KEY);
-    } else {
-      window.localStorage.setItem(
-        AUTH_CURRENT_KEY,
-        JSON.stringify({
-          id: user.id,
-          name: user.name,
-          email: user.email || '',
-          provider: user.provider || 'email',
-          avatarUrl: user.avatarUrl || '',
-        })
-      );
+    for (const [sourceKey, targetKey] of migrationKeys) {
+      if (window.localStorage.getItem(targetKey) === null) {
+        const value = window.localStorage.getItem(sourceKey);
+        if (value !== null) window.localStorage.setItem(targetKey, value);
+      }
     }
-    return true;
-  } catch {
-    return false;
+    window.localStorage.setItem(
+      AUTH_USERS_KEY,
+      JSON.stringify(loadLegacyUsers().filter((candidate) => candidate.id !== legacyUser.id))
+    );
+  } catch (error) {
+    console.error('Could not migrate legacy StudySprint data.', error);
   }
 }
 
-export function registerAccount({ name, email, password }) {
+function toStudySprintUser(user) {
+  return {
+    id: user.uid,
+    name: user.displayName || user.email?.split('@')[0] || 'Student',
+    email: user.email || '',
+    provider: user.providerData?.[0]?.providerId || 'password',
+    avatarUrl: user.photoURL || '',
+  };
+}
+
+function configurationError() {
+  return 'Account sign-in is not configured yet. Add the Firebase web app settings to the Vercel environment and redeploy.';
+}
+
+function getAuthError(error) {
+  switch (error?.code) {
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Please sign in.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password.';
+    case 'auth/popup-blocked':
+      return 'The Google sign-in window was blocked. Allow pop-ups and try again.';
+    case 'auth/popup-closed-by-user':
+      return 'Google sign-in was cancelled.';
+    case 'auth/unauthorized-domain':
+      return 'This site is not authorized for Firebase Authentication. Add its domain in Firebase Console.';
+    default:
+      return 'Could not sign in. Check your connection and Firebase Authentication settings, then try again.';
+  }
+}
+
+export function subscribeToAuth(onUser, onError) {
+  if (!auth) {
+    onUser(null);
+    return () => {};
+  }
+  return onAuthStateChanged(
+    auth,
+    (user) => {
+      if (user) migrateLegacyData(user);
+      onUser(user ? toStudySprintUser(user) : null);
+    },
+    onError
+  );
+}
+
+export function isAuthAvailable() {
+  return isFirebaseConfigured;
+}
+
+export async function registerAccount({ name, email, password }) {
   const cleanName = (name || '').trim();
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanPass = password || '';
 
-  if (cleanName.length < 2) {
-    return { ok: false, error: 'Please enter your full name (at least 2 characters).' };
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return { ok: false, error: 'Please enter a valid email address.' };
-  }
-  if (cleanPass.length < 6) {
-    return { ok: false, error: 'Password must be at least 6 characters.' };
-  }
-
-  const users = loadUsers();
-  if (users.some((u) => u.email === cleanEmail)) {
-    return { ok: false, error: 'An account with this email already exists. Please sign in.' };
-  }
-
-  const newUser = {
-    id: `usr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+  const validationError = validateRegistrationInput({
     name: cleanName,
     email: cleanEmail,
-    provider: 'email',
-    passwordHash: simpleHash(cleanPass),
-    createdAt: new Date().toISOString(),
-  };
+    password: cleanPass,
+  });
+  if (validationError) return { ok: false, error: validationError };
+  if (!auth) return { ok: false, error: configurationError() };
 
-  saveUsers([...users, newUser]);
-  setActiveUser(newUser);
-  return { ok: true, user: newUser, isNew: true };
+  try {
+    const result = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPass);
+    await updateProfile(result.user, { displayName: cleanName });
+    migrateLegacyData(result.user);
+    return { ok: true, user: toStudySprintUser(result.user), isNew: true };
+  } catch (error) {
+    return { ok: false, error: getAuthError(error) };
+  }
 }
 
-export function loginAccount({ email, password }) {
+export async function loginAccount({ email, password }) {
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanPass = password || '';
 
   if (!cleanEmail || !cleanPass) {
     return { ok: false, error: 'Email and password are required.' };
   }
+  if (!auth) return { ok: false, error: configurationError() };
 
-  const users = loadUsers();
-  const found = users.find((u) => u.email === cleanEmail);
-  if (!found || found.passwordHash !== simpleHash(cleanPass)) {
-    return { ok: false, error: 'Invalid email or password.' };
-  }
-
-  setActiveUser(found);
-  return { ok: true, user: found, isNew: false };
-}
-
-/**
- * Parses a Google Identity Services ID token (JWT payload) and signs in or creates the local user.
- */
-export function loginWithGoogleCredential(credentialJwt) {
   try {
-    const parts = (credentialJwt || '').split('.');
-    if (parts.length < 2) {
-      return { ok: false, error: 'Invalid Google credential token.' };
-    }
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => `%${(`00${c.charCodeAt(0).toString(16)}`).slice(-2)}`)
-        .join('')
-    );
-    const profile = JSON.parse(jsonPayload);
-    const cleanEmail = (profile.email || '').trim().toLowerCase();
-    const cleanName = (profile.name || cleanEmail.split('@')[0] || 'Student').trim();
-    if (!cleanEmail) {
-      return { ok: false, error: 'Google account did not return an email address.' };
-    }
-
-    const users = loadUsers();
-    let existing = users.find((u) => u.email === cleanEmail);
-    let isNew = false;
-
-    if (!existing) {
-      isNew = true;
-      existing = {
-        id: `usr_g_${profile.sub || Date.now()}`,
-        name: cleanName,
-        email: cleanEmail,
-        provider: 'google',
-        avatarUrl: profile.picture || '',
-        createdAt: new Date().toISOString(),
-      };
-      saveUsers([...users, existing]);
-    } else {
-      existing = {
-        ...existing,
-        name: cleanName,
-        avatarUrl: profile.picture || existing.avatarUrl || '',
-      };
-      saveUsers(users.map((u) => (u.id === existing.id ? existing : u)));
-    }
-
-    setActiveUser(existing);
-    return { ok: true, user: existing, isNew };
-  } catch {
-    return { ok: false, error: 'Failed to verify Google sign-in response.' };
+    const result = await signInWithEmailAndPassword(auth, cleanEmail, cleanPass);
+    migrateLegacyData(result.user);
+    return { ok: true, user: toStudySprintUser(result.user), isNew: false };
+  } catch (error) {
+    return { ok: false, error: getAuthError(error) };
   }
 }
 
-export function logoutAccount() {
-  setActiveUser(null);
+export async function loginWithGoogleCredential(credentialJwt) {
+  if (!credentialJwt) {
+    return { ok: false, error: 'Google did not return a sign-in credential.' };
+  }
+  if (!auth) return { ok: false, error: configurationError() };
+
+  try {
+    const result = await signInWithCredential(
+      auth,
+      GoogleAuthProvider.credential(credentialJwt)
+    );
+    migrateLegacyData(result.user);
+    return {
+      ok: true,
+      user: toStudySprintUser(result.user),
+      isNew: getAdditionalUserInfo(result)?.isNewUser || false,
+    };
+  } catch (error) {
+    return { ok: false, error: getAuthError(error) };
+  }
+}
+
+export async function loginWithGooglePopup() {
+  if (!auth) return { ok: false, error: configurationError() };
+  try {
+    const result = await signInWithPopup(auth, new GoogleAuthProvider());
+    migrateLegacyData(result.user);
+    return {
+      ok: true,
+      user: toStudySprintUser(result.user),
+      isNew: getAdditionalUserInfo(result)?.isNewUser || false,
+    };
+  } catch (error) {
+    return { ok: false, error: getAuthError(error) };
+  }
+}
+
+export async function logoutAccount() {
+  if (auth) await signOut(auth);
 }

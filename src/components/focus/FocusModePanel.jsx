@@ -157,15 +157,29 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
   const startShield = () => {
     setStatusMessage('');
     setDistractionBreaks(0);
+    const androidBridge = window.StudySprintAndroid;
+    if (androidBridge?.isAccessibilityEnabled && !androidBridge.isAccessibilityEnabled()) {
+      setStatusMessage(
+        'Enable StudySprint Focus Shield in Android Accessibility Settings before starting app blocking.'
+      );
+      return;
+    }
     setSecondsLeft(durationMin * 60);
     setShieldActive(true);
     try {
-      window.StudySprintAndroid?.startFocusShield(
+      const started = androidBridge?.startFocusShield(
         JSON.stringify([...selectedApps, ...customDomains]),
         durationMin
       );
-    } catch {
-      // Standard browser
+      if (started === false) {
+        setShieldActive(false);
+        setStatusMessage(
+          'Android Focus Shield could not start. Check the Accessibility permission and try again.'
+        );
+      }
+    } catch (error) {
+      setShieldActive(false);
+      setStatusMessage(`Android Focus Shield could not start: ${error.message || 'try again.'}`);
     }
   };
 

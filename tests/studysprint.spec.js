@@ -10,7 +10,28 @@ function localISO(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
+test('sign-in controls reflect whether Firebase is configured', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('studysprint_intro_seen', '1'));
+  await page.goto('/');
+
+  const configNotice = page.getByRole('alert').filter({
+    hasText: 'Secure account sign-in is not configured for this deployment.',
+  });
+  const signUpButton = page.getByRole('button', { name: 'Create Account & Personalize' });
+
+  if (await configNotice.isVisible()) {
+    await expect(signUpButton).toBeDisabled();
+  } else {
+    await expect(signUpButton).toBeEnabled();
+  }
+});
+
 test.describe('StudySprint Full Platform Verification', () => {
+  test.skip(
+    process.env.STUDYSPRINT_E2E_FIREBASE_TEST !== 'true',
+    'Requires an explicitly configured Firebase test project; never run against production.'
+  );
+
   test('Login gate, Landing Page, Onboarding, F1-F6, Diary & Tasks, AI Bots, Real-User Leaderboard, Tutorial & Responsive', async ({
     page,
   }) => {

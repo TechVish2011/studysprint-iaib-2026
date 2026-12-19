@@ -19,6 +19,9 @@ export function Settings({
   const [importError, setImportError] = useState('');
   const [studentName, setStudentName] = useState(settings.studentName || 'Alex Morgan');
   const [schoolName, setSchoolName] = useState(settings.schoolName || 'Summit Prep');
+  const [shareOnLeaderboard, setShareOnLeaderboard] = useState(
+    Boolean(settings.shareOnLeaderboard)
+  );
   const [profileSaved, setProfileSaved] = useState(false);
 
   const [goalInput, setGoalInput] = useState(String(settings.weeklyGoalHours));
@@ -38,13 +41,20 @@ export function Settings({
     setGoalInput(String(settings.weeklyGoalHours));
     setStudentName(settings.studentName || 'Alex Morgan');
     setSchoolName(settings.schoolName || 'Summit Prep');
-  }, [settings.weeklyGoalHours, settings.studentName, settings.schoolName]);
+    setShareOnLeaderboard(Boolean(settings.shareOnLeaderboard));
+  }, [
+    settings.weeklyGoalHours,
+    settings.studentName,
+    settings.schoolName,
+    settings.shareOnLeaderboard,
+  ]);
 
   const handleProfileSubmit = (e) => {
     e.preventDefault();
     onUpdateProfile({
       studentName: studentName.trim() || 'Alex Morgan',
       schoolName: schoolName.trim() || 'Summit Prep',
+      shareOnLeaderboard,
     });
     setProfileSaved(true);
   };
@@ -90,7 +100,7 @@ export function Settings({
           <div className="page-eyebrow">Preferences</div>
           <h1 className="page-title">Settings</h1>
           <p className="page-description">
-            Customize your local display profile, weekly goal, subjects, and demonstration data.
+            Customize your profile, privacy, weekly goal, and study preferences.
           </p>
         </div>
       </div>
@@ -99,9 +109,9 @@ export function Settings({
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">Student Profile (Local Only)</h2>
+              <h2 className="card-title">Student Profile &amp; Privacy</h2>
               <p className="card-subtitle">
-                Displayed on your dashboard and demonstration leaderboards — never leaves your browser.
+                Your profile stays private unless you choose to appear on the shared leaderboard.
               </p>
             </div>
           </div>
@@ -148,6 +158,20 @@ export function Settings({
                 }}
               />
             </div>
+            <label className="field-hint" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <input
+                type="checkbox"
+                checked={shareOnLeaderboard}
+                onChange={(e) => {
+                  setShareOnLeaderboard(e.target.checked);
+                  setProfileSaved(false);
+                }}
+              />
+              <span>
+                Share my display name, school label, and study scores with signed-in StudySprint
+                users. My email and study notes are not shared.
+              </span>
+            </label>
             <div>
               <button type="submit" className="btn btn-primary">
                 Save Profile
@@ -349,7 +373,8 @@ export function Settings({
           <div>
             <h2 className="card-title">Account Storage</h2>
             <p className="card-subtitle">
-              All records persist privately for your account in browser storage ({sessionsCount} saved sessions).
+              {sessionsCount} saved sessions. Account data syncs through your private Firebase account;
+              this browser also keeps a local copy for offline use.
             </p>
           </div>
         </div>

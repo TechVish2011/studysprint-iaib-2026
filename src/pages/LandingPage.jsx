@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Award,
   BarChart3,
@@ -16,13 +16,13 @@ import {
 import {
   loginAccount,
   loginWithGoogleCredential,
+  loginWithGooglePopup,
+  isAuthAvailable,
   registerAccount,
 } from '../services/auth';
 import { StudySprintLogo } from '../components/common/StudySprintLogo';
 import { IntroFlow } from '../components/landing/IntroFlow';
 import { ParticleBackground } from '../components/landing/ParticleBackground';
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 const FEATURES = [
   {
@@ -47,7 +47,7 @@ const FEATURES = [
   },
 ];
 
-export function LandingPage({ onAuthSuccess }) {
+export function LandingPage({ onAuthSuccess, authError = '' }) {
   const [introDone, setIntroDone] = useState(() => {
     if (typeof window === 'undefined') return false;
     if (new URLSearchParams(window.location.search).get('skipIntro') === '1') return true;
@@ -68,70 +68,79 @@ export function LandingPage({ onAuthSuccess }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [showVideoModal, setShowVideoModal] = useState(false);
-  const [showGoogleSetup, setShowGoogleSetup] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const authAvailable = isAuthAvailable();
+  const isAndroidApp = typeof window !== 'undefined' && Boolean(window.StudySprintAndroid);
 
   // Interactive 10-second micro-demo hook
   const [demoGoal, setDemoGoal] = useState('Boards / Finals');
   const [demoMinutes, setDemoMinutes] = useState(45);
 
-  const googleBtnRef = useRef(null);
-
   useEffect(() => {
-    if (!introDone || !GOOGLE_CLIENT_ID || !googleBtnRef.current) return undefined;
-
-    const initGoogle = () => {
-      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: (response) => {
-          const res = loginWithGoogleCredential(response.credential);
-          if (!res.ok) {
-            setError(res.error);
-            return;
-          }
-          onAuthSuccess(res.user, res.isNew);
-        },
-      });
-      window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: 'outline',
-        size: 'large',
-        width: 320,
-        text: 'continue_with',
-        shape: 'rectangular',
-      });
+    const handleNativeGoogleCredential = async (event) => {
+      if (event.detail?.error) {
+        setError(event.detail.error);
+        return;
+      }
+      const result = await loginWithGoogleCredential(event.detail?.credential);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onAuthSuccess(result.user, result.isNew);
     };
 
-    if (window.google?.accounts?.id) {
-      initGoogle();
-      return undefined;
-    }
+    window.addEventListener('studysprint-google-credential', handleNativeGoogleCredential);
+    return () =>
+      window.removeEventListener('studysprint-google-credential', handleNativeGoogleCredential);
+  }, [onAuthSuccess]);
 
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = initGoogle;
-    document.head.appendChild(script);
-    return undefined;
-  }, [introDone, onAuthSuccess]);
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (authTab === 'signup') {
-      const res = registerAccount({ name, email, password });
-      if (!res.ok) {
-        setError(res.error);
+    setSubmitting(true);
+    try {
+      if (authTab === 'signup') {
+        const res = await registerAccount({ name, email, password });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        onAuthSuccess(res.user, true);
+      } else {
+        const res = await loginAccount({ email, password });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        onAuthSuccess(res.user, false);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleNativeGoogleSignIn = () => {
+    setError('');
+    try {
+      window.StudySprintAndroid?.startGoogleSignIn();
+    } catch {
+      setError('Could not open Android Google sign-in. Please try again.');
+    }
+  };
+
+  const handleWebGoogleSignIn = async () => {
+    setError('');
+    setSubmitting(true);
+    try {
+      const result = await loginWithGooglePopup();
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-      onAuthSuccess(res.user, true);
-    } else {
-      const res = loginAccount({ email, password });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      onAuthSuccess(res.user, false);
+      onAuthSuccess(result.user, result.isNew);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -314,6 +323,18 @@ export function LandingPage({ onAuthSuccess }) {
               </div>
             )}
 
+            {!authAvailable && (
+              <div className="banner warning" style={{ marginBottom: 12 }} role="alert">
+                Secure account sign-in is not configured for this deployment. Add the Firebase
+                web app settings in Vercel and redeploy.
+              </div>
+            )}
+            {authError && (
+              <div className="banner danger" style={{ marginBottom: 12 }} role="alert">
+                {authError}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="stack" style={{ gap: 11 }}>
               {authTab === 'signup' && (
                 <div className="field">
@@ -362,8 +383,17 @@ export function LandingPage({ onAuthSuccess }) {
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: 4 }}>
-                {authTab === 'signup' ? 'Create Account & Personalize' : 'Sign In to Dashboard'}
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ width: '100%', marginTop: 4 }}
+                disabled={!authAvailable || submitting}
+              >
+                {submitting
+                  ? 'Connecting…'
+                  : authTab === 'signup'
+                    ? 'Create Account & Personalize'
+                    : 'Sign In to Dashboard'}
               </button>
             </form>
 
@@ -371,25 +401,23 @@ export function LandingPage({ onAuthSuccess }) {
               <span>or</span>
             </div>
 
-            {GOOGLE_CLIENT_ID ? (
-              <div ref={googleBtnRef} style={{ display: 'flex', justifyContent: 'center' }} />
-            ) : (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 10,
-                  background: '#ffffff',
-                  color: '#1e293b',
-                  borderColor: '#cbd5e1',
-                  fontWeight: 600,
-                }}
-                onClick={() => setShowGoogleSetup(true)}
-              >
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 10,
+                background: '#ffffff',
+                color: '#1e293b',
+                borderColor: '#cbd5e1',
+                fontWeight: 600,
+              }}
+              onClick={isAndroidApp ? handleNativeGoogleSignIn : handleWebGoogleSignIn}
+              disabled={!authAvailable || submitting}
+            >
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                   <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
                   <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
@@ -397,8 +425,7 @@ export function LandingPage({ onAuthSuccess }) {
                   <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
                 </svg>
                 Continue with Google
-              </button>
-            )}
+            </button>
           </div>
         </section>
 
@@ -450,45 +477,6 @@ export function LandingPage({ onAuthSuccess }) {
           </div>
         </section>
       </main>
-
-      {showGoogleSetup && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Connect Google Sign-In">
-          <div className="modal-panel" style={{ maxWidth: 520 }}>
-            <div className="modal-header">
-              <div>
-                <h2 className="card-title">Google Sign-In Setup</h2>
-                <p className="card-subtitle">One-time OAuth Client ID needed for live Google Sign-In</p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setShowGoogleSetup(false)}
-              >
-                Close
-              </button>
-            </div>
-            <div className="stack" style={{ gap: 10, fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              <p>
-                Google Identity Services OAuth is fully wired in StudySprint. To enable live one-tap
-                Google login on <strong>https://studysprint-os.vercel.app</strong>:
-              </p>
-              <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <li>
-                  Create a Web OAuth 2.0 Client ID in <strong>Google Cloud Console</strong> and add{' '}
-                  <code>https://studysprint-os.vercel.app</code> as an Authorized JavaScript Origin.
-                </li>
-                <li>
-                  Add it as <code>VITE_GOOGLE_CLIENT_ID</code> in Vercel Project Environment Variables.
-                </li>
-                <li>Redeploy — the live Google One-Tap button activates automatically.</li>
-              </ol>
-              <p style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-                Until then, you can create your private StudySprint account with email &amp; password above.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {showVideoModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="How to use StudySprint video">

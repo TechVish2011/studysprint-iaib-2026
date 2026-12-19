@@ -126,51 +126,58 @@ export function AICoachCard({
       </form>
 
       {response && (
-        <div
-          style={{
-            padding: '12px 14px',
-            borderRadius: 10,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-subtle)',
-            fontSize: 13.5,
-            whiteSpace: 'pre-line',
-            color: 'var(--text-primary)',
-          }}
-        >
-          {response.reply}
-          {(onQuickAddTask || onQuickStartSprint) && (
-            <div className="header-actions" style={{ marginTop: 10 }}>
-              {onQuickAddTask && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() =>
-                    onQuickAddTask({
-                      title: `Revise ${weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Core Subject'}`,
-                      subject: weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Mathematics',
-                      priority: 'High',
-                    })
-                  }
-                >
-                  + Add to Tasks
-                </button>
-              )}
-              {onQuickStartSprint && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() =>
-                    onQuickStartSprint(
-                      weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || ''
-                    )
-                  }
-                >
-                  Start 25m Sprint
-                </button>
-              )}
+        <>
+          {response.apiNotice && (
+            <div className="banner warning" style={{ marginBottom: 10 }} role="status">
+              {response.apiNotice}
             </div>
           )}
-        </div>
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-subtle)',
+              fontSize: 13.5,
+              whiteSpace: 'pre-line',
+              color: 'var(--text-primary)',
+            }}
+          >
+            {response.reply}
+            {(onQuickAddTask || onQuickStartSprint) && (
+              <div className="header-actions" style={{ marginTop: 10 }}>
+                {onQuickAddTask && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() =>
+                      onQuickAddTask({
+                        title: `Revise ${weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Core Subject'}`,
+                        subject: weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Mathematics',
+                        priority: 'High',
+                      })
+                    }
+                  >
+                    + Add to Tasks
+                  </button>
+                )}
+                {onQuickStartSprint && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() =>
+                      onQuickStartSprint(
+                        weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || ''
+                      )
+                    }
+                  >
+                    Start 25m Sprint
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

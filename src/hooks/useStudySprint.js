@@ -37,6 +37,15 @@ import {
   saveSettings,
   saveTasks,
 } from '../services/storage';
+import {
+  readStudyData,
+  removeLeaderboardEntry,
+  saveLeaderboardEntry,
+  saveStudyData,
+  watchLeaderboard,
+  watchStudyData,
+} from '../services/cloudSync';
+import { db } from '../services/firebase';
 import { getTodayISO } from '../utils/dates';
 
 export function useStudySprint(activeUser = null) {
@@ -53,9 +62,16 @@ export function useStudySprint(activeUser = null) {
     return s.recoveredFromCorruption || st.recoveredFromCorruption;
   });
   const [unlockedToast, setUnlockedToast] = useState(null);
+  const [syncNotice, setSyncNotice] = useState('');
+  const [registeredUsers, setRegisteredUsers] = useState([]);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [localReadyUserId, setLocalReadyUserId] = useState(userId);
+  const lastSyncedDataRef = useRef(null);
+  const localDataReady = localReadyUserId === userId;
 
   // Reload isolated storage whenever the active account changes
   useEffect(() => {
+    setLocalReadyUserId(null);
     const loadedSessions = loadSessions(userId);
     const loadedSettings = loadSettings(userId);
     setSessions(loadedSessions.sessions);
@@ -72,27 +88,150 @@ export function useStudySprint(activeUser = null) {
     setCorruptionNotice(
       loadedSessions.recoveredFromCorruption || loadedSettings.recoveredFromCorruption
     );
+    setLocalReadyUserId(userId);
   }, [userId, activeUser]);
 
   useEffect(() => {
+    let cancelled = false;
+    let unsubscribe = () => {};
+    lastSyncedDataRef.current = null;
+
+    if (!activeUser || !db) {
+      setCloudReady(false);
+      setSyncNotice('');
+      return undefined;
+    }
+
+    setCloudReady(false);
+    setSyncNotice('');
+
+    const readLocalData = () => ({
+      sessions: loadSessions(userId).sessions,
+      settings: {
+        ...loadSettings(userId).settings,
+        studentName: activeUser.name || loadSettings(userId).settings.studentName,
+      },
+      diaryEntries: loadDiaryEntries(userId),
+      tasks: loadTasks(userId),
+      flashcards: loadFlashcards(userId),
+    });
+
+    const normalizeRemoteData = (remoteData) => {
+      return {
+        sessions: Array.isArray(remoteData.sessions) ? remoteData.sessions : [],
+        settings:
+          remoteData.settings && typeof remoteData.settings === 'object'
+            ? remoteData.settings
+            : DEFAULT_SETTINGS,
+        diaryEntries: Array.isArray(remoteData.diaryEntries) ? remoteData.diaryEntries : [],
+        tasks: Array.isArray(remoteData.tasks) ? remoteData.tasks : [],
+        flashcards: Array.isArray(remoteData.flashcards) ? remoteData.flashcards : [],
+      };
+    };
+
+    const applyRemoteData = (remoteData) => {
+      const data = normalizeRemoteData(remoteData);
+      saveSessions(data.sessions, userId);
+      saveSettings(data.settings, userId);
+      saveDiaryEntries(data.diaryEntries, userId);
+      saveTasks(data.tasks, userId);
+      saveFlashcards(data.flashcards, userId);
+      setSessions(loadSessions(userId).sessions);
+      setSettings(loadSettings(userId).settings);
+      setDiaryEntries(loadDiaryEntries(userId));
+      setTasks(loadTasks(userId));
+      setFlashcards(loadFlashcards(userId));
+    };
+
+    const startSync = async () => {
+      try {
+        const remoteData = await readStudyData(userId);
+        if (cancelled) return;
+
+        if (remoteData) {
+          lastSyncedDataRef.current = JSON.stringify(normalizeRemoteData(remoteData));
+          applyRemoteData(remoteData);
+        } else {
+          const localData = readLocalData();
+          await saveStudyData(userId, localData);
+          if (cancelled) return;
+          lastSyncedDataRef.current = JSON.stringify(localData);
+        }
+
+        setCloudReady(true);
+        unsubscribe = watchStudyData(
+          userId,
+          (updatedData) => {
+            const serialized = JSON.stringify(normalizeRemoteData(updatedData));
+            if (serialized === lastSyncedDataRef.current) return;
+            lastSyncedDataRef.current = serialized;
+            applyRemoteData(updatedData);
+          },
+          () => setSyncNotice('Cloud sync paused. Your saved data remains available on this device.')
+        );
+      } catch {
+        if (cancelled) return;
+        setSyncNotice('Cloud sync is unavailable. Your saved data remains on this device for now.');
+      }
+    };
+
+    startSync();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [userId, activeUser]);
+
+  useEffect(() => {
+    if (!activeUser || !cloudReady) return undefined;
+    if (localReadyUserId !== userId) return undefined;
+    const data = { sessions, settings, diaryEntries, tasks, flashcards };
+    const serialized = JSON.stringify(data);
+    if (serialized === lastSyncedDataRef.current) return undefined;
+
+    const timeout = window.setTimeout(() => {
+      saveStudyData(userId, data)
+        .then(() => {
+          lastSyncedDataRef.current = serialized;
+          setSyncNotice('');
+        })
+        .catch(() => {
+          setSyncNotice('Could not sync your latest changes. They are still saved on this device.');
+        });
+    }, 500);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    activeUser,
+    cloudReady,
+    localReadyUserId,
+    userId,
+    sessions,
+    settings,
+    diaryEntries,
+    tasks,
+    flashcards,
+  ]);
+
+  useEffect(() => {
+    if (!activeUser) {
+      setRegisteredUsers([]);
+      return undefined;
+    }
+    return watchLeaderboard(
+      setRegisteredUsers,
+      () => setSyncNotice('Could not load the shared leaderboard right now.')
+    );
+  }, [activeUser]);
+
+  useEffect(() => {
+    if (localReadyUserId !== userId) return;
     saveSessions(sessions, userId);
-  }, [sessions, userId]);
-
-  useEffect(() => {
     saveSettings(settings, userId);
-  }, [settings, userId]);
-
-  useEffect(() => {
     saveDiaryEntries(diaryEntries, userId);
-  }, [diaryEntries, userId]);
-
-  useEffect(() => {
     saveTasks(tasks, userId);
-  }, [tasks, userId]);
-
-  useEffect(() => {
     saveFlashcards(flashcards, userId);
-  }, [flashcards, userId]);
+  }, [localReadyUserId, userId, sessions, settings, diaryEntries, tasks, flashcards]);
 
   const referenceISO = getTodayISO();
 
@@ -223,9 +362,39 @@ export function useStudySprint(activeUser = null) {
     ]
   );
 
+  useEffect(() => {
+    if (!activeUser || !cloudReady || !localDataReady) return;
+    const publish = settings.shareOnLeaderboard
+      ? saveLeaderboardEntry(activeUser.id, {
+          name: settings.studentName || activeUser.name,
+          school: settings.schoolName || 'Independent',
+          weeklyXP: sprintScores.weeklyXP,
+          allTimeXP: sprintScores.allTimeXP,
+          weeklyMinutes: weeklyProgress.totalMinutes,
+          streakDays: streaks.currentStreak,
+        })
+      : removeLeaderboardEntry(activeUser.id);
+    publish.catch(() => {
+      setSyncNotice('Could not update your leaderboard privacy setting.');
+    });
+  }, [
+    activeUser,
+    cloudReady,
+    localDataReady,
+    userId,
+    settings.shareOnLeaderboard,
+    settings.studentName,
+    settings.schoolName,
+    sprintScores.weeklyXP,
+    sprintScores.allTimeXP,
+    weeklyProgress.totalMinutes,
+    streaks.currentStreak,
+  ]);
+
   const weeklyStandings = useMemo(
     () =>
       buildCompetitionStandings({
+        registeredUsers,
         activeUser,
         studentName: settings.studentName,
         schoolName: settings.schoolName,
@@ -237,6 +406,7 @@ export function useStudySprint(activeUser = null) {
       }),
     [
       activeUser,
+      registeredUsers,
       settings.studentName,
       settings.schoolName,
       sprintScores.weeklyXP,
@@ -249,6 +419,7 @@ export function useStudySprint(activeUser = null) {
   const allTimeStandings = useMemo(
     () =>
       buildCompetitionStandings({
+        registeredUsers,
         activeUser,
         studentName: settings.studentName,
         schoolName: settings.schoolName,
@@ -260,6 +431,7 @@ export function useStudySprint(activeUser = null) {
       }),
     [
       activeUser,
+      registeredUsers,
       settings.studentName,
       settings.schoolName,
       sprintScores.weeklyXP,
@@ -428,10 +600,12 @@ export function useStudySprint(activeUser = null) {
   return {
     sessions: sortedSessions,
     settings,
+    localDataReady,
     diaryEntries,
     tasks,
     flashcards,
     corruptionNotice,
+    syncNotice,
     dismissCorruptionNotice,
     unlockedToast,
     dismissUnlockedToast,
