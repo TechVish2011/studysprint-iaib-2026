@@ -224,6 +224,22 @@ async function main() {
     await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(SHOTS_DIR, '09_leaderboards.png') });
 
+    // 8b. Study Rooms (NEW — Sprint-Gated Chat + @Coach + Model Router!)
+    const roomsBtn = page.locator('.sidebar').getByRole('button', { name: /Study Rooms/i });
+    if (await roomsBtn.count()) {
+      await roomsBtn.first().click();
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: path.join(SHOTS_DIR, '12_study_rooms.png') });
+    }
+
+    // 8c. Plan Your Future (NEW)
+    const futureBtn = page.locator('.sidebar').getByRole('button', { name: /Plan.*Future/i });
+    if (await futureBtn.count()) {
+      await futureBtn.first().click();
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: path.join(SHOTS_DIR, '13_plan_future.png') });
+    }
+
     // Dark Mode Overview capture (shows contrast & theme depth!)
     await page.locator('.sidebar').getByRole('button', { name: 'Overview', exact: true }).click();
     await page.waitForTimeout(400);
