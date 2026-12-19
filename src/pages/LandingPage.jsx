@@ -418,9 +418,25 @@ export function LandingPage({ onAuthSuccess }) {
         </section>
 
         <section className="landing-footer-strip">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <Compass size={16} color="#a5b4fc" />
-            <span>Created by Vishnu · StudySprint Learning OS</span>
+            <span>Created by Vishnu Pratap Singh · StudySprint Learning OS</span>
+            <a
+              href="https://www.linkedin.com/in/vishverse7"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: '#93c5fd', fontWeight: 600, textDecoration: 'none' }}
+            >
+              LinkedIn
+            </a>
+            <a
+              href="https://github.com/TechVish2011/studysprint-iaib-2026"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: '#cbd5e1', fontWeight: 600, textDecoration: 'none' }}
+            >
+              GitHub
+            </a>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <span>

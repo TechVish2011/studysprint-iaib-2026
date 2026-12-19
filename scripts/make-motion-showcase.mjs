@@ -13,7 +13,7 @@ const WORK_DIR = path.resolve('scratch-motion-showcase');
 const OUT_MP4 = path.resolve('output/studysprint-showcase.mp4');
 
 // Pass LinkedIn URL via env var LINKEDIN_URL if provided by creator
-const LINKEDIN_URL = process.env.LINKEDIN_URL || '';
+const LINKEDIN_URL = process.env.LINKEDIN_URL || 'https://www.linkedin.com/in/vishverse7';
 
 fs.rmSync(WORK_DIR, { recursive: true, force: true });
 fs.mkdirSync(WORK_DIR, { recursive: true });
@@ -139,7 +139,14 @@ function buildSceneHtml(s, index) {
   const commonHead = `<!doctype html><html><head><meta charset="utf-8"/><style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{width:1280px;height:720px;overflow:hidden;font-family:Inter,system-ui,-apple-system,sans-serif;color:#f8fafc;background:#050811;position:relative}
-    canvas#particles{position:absolute;inset:0;width:1280px;height:720px;z-index:0}
+    canvas#particles{position:absolute;inset:0;width:1280px;height:720px;z-index:1;pointer-events:none}
+    .orb{position:absolute;border-radius:999px;filter:blur(70px);opacity:0.42;z-index:0;pointer-events:none}
+    .bg-grid{position:absolute;inset:-40px;background-image:linear-gradient(rgba(129,140,248,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(129,140,248,0.07) 1px,transparent 1px);background-size:48px 48px;z-index:0;pointer-events:none}
+    .wipe{position:absolute;inset:0;background:linear-gradient(110deg,transparent 0%,rgba(99,102,241,0.35) 45%,rgba(34,197,94,0.22) 55%,transparent 100%);z-index:9;pointer-events:none}
+    .chapter{position:absolute;bottom:18px;left:28px;font-size:11px;font-weight:800;letter-spacing:0.14em;color:rgba(203,213,225,0.72);z-index:8;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+    .ch-dot{width:7px;height:7px;border-radius:999px;background:#22c55e}
+    .kw{display:inline-block;margin-right:0.22em}
+    .orbit-chip{position:absolute;z-index:6;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(15,23,42,0.92);border:1px solid rgba(129,140,248,0.48);color:#e0e7ff;box-shadow:0 12px 30px rgba(0,0,0,0.5)}
     .wrap{position:relative;z-index:2;width:100%;height:100%;padding:48px 64px;display:flex;flex-direction:column;justify-content:center}
     .eyebrow{display:inline-flex;width:fit-content;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:0.13em;text-transform:uppercase;background:rgba(99,102,241,0.18);border:1px solid rgba(129,140,248,0.42);color:#c7d2fe}
     .title{font-size:48px;line-height:1.08;font-weight:900;letter-spacing:-0.03em}
@@ -149,15 +156,20 @@ function buildSceneHtml(s, index) {
     .dot{width:9px;height:9px;border-radius:999px}
     .url{margin-left:10px;font-size:11px;padding:2px 12px;border-radius:999px;background:#0f172a;color:#cbd5e1;font-weight:600}
     .chrome img{width:100%;display:block}
-    .progress-rail{position:absolute;bottom:0;left:0;height:5px;background:linear-gradient(90deg,#6366f1,#22c55e);z-index:10}
-    .wm{position:absolute;top:20px;right:28px;font-size:12px;font-weight:700;color:rgba(203,213,225,0.65);z-index:5}
+    .progress-rail{position:absolute;bottom:0;left:0;height:6px;background:linear-gradient(90deg,#6366f1,#22c55e,#38bdf8);z-index:10}
+    .wm{position:absolute;top:20px;right:28px;font-size:12px;font-weight:700;color:rgba(203,213,225,0.7);z-index:8;background:rgba(15,23,42,0.55);padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,0.2)}
     .grid2{display:grid;grid-template-columns:0.8fr 1.2fr;align-items:center;gap:40px}
     .card-float{background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.28);border-radius:14px;padding:12px 16px;box-shadow:0 16px 38px rgba(0,0,0,0.55)}
     .notif{position:absolute;right:80px;width:360px;background:rgba(15,23,42,0.96);border:1px solid rgba(239,68,68,0.45);border-radius:16px;padding:14px 18px;box-shadow:0 20px 50px rgba(0,0,0,0.6);display:flex;gap:12px;align-items:center}
     .n-ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;flex-shrink:0}
   </style></head><body>
+  <div id="bgGrid" class="bg-grid"></div>
+  <div id="orb1" class="orb" style="width:420px;height:420px;background:#6366f1;top:-80px;left:-60px"></div>
+  <div id="orb2" class="orb" style="width:380px;height:380px;background:#22c55e;bottom:-90px;right:-60px"></div>
   <canvas id="particles" width="1280" height="720"></canvas>
+  <div id="wipe" class="wipe"></div>
   <div class="wm">studysprint-os.vercel.app</div>
+  <div class="chapter"><span class="ch-dot"></span>${String(index + 1).padStart(2, '0')} / ${SCENES.length} · ${s.eyebrow}</div>
   <div id="rail" class="progress-rail"></div>`;
 
   const particleJs = `
@@ -247,6 +259,8 @@ function buildSceneHtml(s, index) {
           </div>
         </div>
         <div id="co" class="card-float" style="position:absolute;bottom:42px;right:68px;border-color:${s.accent};font-size:13px;font-weight:800;color:#e0e7ff">✦ ${s.callout}</div>
+        <div class="orbit-chip" style="top:86px;right:82px;border-color:${s.accent}">⚡ +20 Sprint XP</div>
+        <div class="orbit-chip" style="bottom:112px;left:470px;border-color:#22c55e">🔥 7-Day Proof Loop</div>
       </div>`;
     seekFn = `
       const a=easeOut(t/0.6); e.style.opacity=a; tEl.style.opacity=easeOut((t-0.15)/0.6);
@@ -274,6 +288,8 @@ function buildSceneHtml(s, index) {
           </div>
           <div id="br" class="chrome"><div class="chrome-bar"><span class="dot" style="background:#ef4444"></span><span class="dot" style="background:#f59e0b"></span><span class="dot" style="background:#22c55e"></span><span class="url">studysprint-os.vercel.app · Focus Shield</span></div><img src="${mainImg}"/></div>
         </div>
+        <div class="orbit-chip" style="top:74px;right:66px;border-color:#22c55e">🛡️ Strict Mode ON</div>
+        <div class="orbit-chip" style="bottom:56px;right:110px;border-color:#ef4444">🚫 0 Tab Switches</div>
       </div>`;
     seekFn = `
       e.style.opacity=easeOut(t/0.5); tEl.style.opacity=easeOut((t-0.1)/0.6);
@@ -366,9 +382,7 @@ function buildSceneHtml(s, index) {
       for(let i=0;i<36;i++){const on=t>(0.4+i*0.09);document.getElementById('h'+i).style.background=on?colors[i%colors.length]:'#1e293b';}
       for(let i=0;i<6;i++){const on=t>(1.0+i*0.45);const el=document.getElementById('lg'+i);el.style.borderColor=on?'#f59e0b':'rgba(148,163,184,0.3)';el.style.color=on?'#fde68a':'#94a3b8';}`;
   } else if (s.type === 'outro') {
-    const linkedinLine = LINKEDIN_URL
-      ? `<a href="${LINKEDIN_URL}" style="color:#93c5fd;text-decoration:none">${LINKEDIN_URL.replace('https://', '')}</a>`
-      : `Vishnu Pratap Singh · LinkedIn (send URL to link directly)`;
+    const linkedinLine = `<span style="color:#93c5fd;font-weight:800">${LINKEDIN_URL.replace('https://www.', '').replace('https://', '')}</span>`;
     body = `
       <div class="wrap" style="background:radial-gradient(circle at 50% 45%,#4338ca 0%,#020617 76%);align-items:center;text-align:center;gap:18px">
         <div id="e" class="eyebrow">${s.eyebrow}</div>
@@ -403,8 +417,33 @@ function buildSceneHtml(s, index) {
       rail=document.getElementById('rail');
     window.__seek = function(t, dur, globalProg){
       drawParticles(t);
+      const gridEl=document.getElementById('bgGrid');
+      if(gridEl) gridEl.style.transform='translate('+((t*14)%48)+'px,'+((t*8)%48)+'px)';
+      const o1=document.getElementById('orb1'), o2=document.getElementById('orb2');
+      if(o1) o1.style.transform='translate('+(Math.sin(t*0.55)*90)+'px,'+(Math.cos(t*0.45)*55)+'px) scale('+(1+Math.sin(t*0.8)*0.12)+')';
+      if(o2) o2.style.transform='translate('+(Math.cos(t*0.5)*-85)+'px,'+(Math.sin(t*0.6)*-50)+'px) scale('+(1+Math.cos(t*0.7)*0.14)+')';
+      const wEl=document.getElementById('wipe');
+      if(wEl){const wp=t/0.65; wEl.style.opacity=wp<1?'1':'0'; wEl.style.transform='translateX('+((wp*220-110))+'%)';}
       if(rail) rail.style.width = (globalProg*100).toFixed(2)+'%';
       ${seekFn}
+      if(tEl && !tEl.dataset.wrapped){
+        const words=tEl.textContent.trim().split(/\\s+/);
+        tEl.innerHTML=words.map((w,idx)=>'<span class="kw" data-wi="'+idx+'">'+w+'</span>').join(' ');
+        tEl.dataset.wrapped='1';
+      }
+      if(tEl){
+        tEl.style.opacity='1';
+        tEl.querySelectorAll('.kw').forEach((sp,idx)=>{
+          const q=easeBack((t-0.08-idx*0.065)/0.42);
+          sp.style.opacity=Math.min(1,Math.max(0,(t-0.08-idx*0.065)/0.18));
+          sp.style.transform='translateY('+((1-q)*26)+'px)';
+        });
+      }
+      document.querySelectorAll('.orbit-chip').forEach((ch,idx)=>{
+        const q=easeBack((t-(0.9+idx*0.4))/0.5);
+        ch.style.opacity=Math.min(1,Math.max(0,(t-(0.9+idx*0.4))/0.22));
+        ch.style.transform='translateY('+((1-q)*20+Math.sin(t*2.1+idx)*7)+'px) scale('+(0.85+0.15*q)+')';
+      });
     };
     window.__seek(0, 10, ${index / SCENES.length});
   </script></body></html>`;

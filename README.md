@@ -100,4 +100,4 @@ The native Android app blocker source lives in `android-app/`. Because it uses A
 
 ## AI & Tooling Disclosure
 
-Built by Vishnu for **Ignite AI Buildathon (IAIB) 2026** using React, Vite, Recharts, Lucide, Playwright, FFmpeg, Edge TTS, and AI-assisted engineering workflows (Antigravity, ChatGPT, Gemini, Arena.ai). All analytics, XP, and leaderboard calculations run deterministically on real user records stored in the browser.
+Built by **Vishnu Pratap Singh** ([LinkedIn](https://www.linkedin.com/in/vishverse7) · [GitHub](https://github.com/TechVish2011)) for **Ignite AI Buildathon (IAIB) 2026** using React, Vite, Recharts, Lucide, Playwright, FFmpeg, Edge TTS, and AI-assisted engineering workflows (Antigravity, ChatGPT, Gemini, Arena.ai). All analytics, XP, and leaderboard calculations run deterministically on real user records stored in the browser.
