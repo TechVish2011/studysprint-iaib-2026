@@ -25,10 +25,46 @@ export const AI_BOTS = [
   },
 ];
 
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_PER_MIN = 10;
+const RATE_LIMIT_DAILY_MS = 86_400_000;
+const RATE_LIMIT_MAX_PER_DAY = 30;
+const usageStore = new Map();
+
+function checkRateLimit(clientKey) {
+  const now = Date.now();
+  const entry = usageStore.get(clientKey) || { minute: [], day: [] };
+  entry.minute = entry.minute.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
+  entry.day = entry.day.filter((t) => now - t < RATE_LIMIT_DAILY_MS);
+
+  if (entry.minute.length >= RATE_LIMIT_MAX_PER_MIN) {
+    return { allowed: false, message: 'Too many AI requests. Please wait a minute and try again.' };
+  }
+  if (entry.day.length >= RATE_LIMIT_MAX_PER_DAY) {
+    return { allowed: false, message: 'Daily AI limit reached (30/day). Try again tomorrow.' };
+  }
+
+  entry.minute.push(now);
+  entry.day.push(now);
+  usageStore.set(clientKey, entry);
+  return { allowed: true, remainingToday: RATE_LIMIT_MAX_PER_DAY - entry.day.length };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const forwarded = req.headers['x-forwarded-for'];
+  const clientIp = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || '')).split(',')[0].trim() || 'unknown';
+  const userKey = String(req.body?.profile?.studentName || '').trim().toLowerCase().slice(0, 40) || 'anon';
+  const rate = checkRateLimit(`${clientIp}:${userKey}`);
+  if (!rate.allowed) {
+    return res.status(429).json({
+      source: 'rate_limit',
+      error: rate.message,
+    });
   }
 
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
@@ -79,7 +115,7 @@ export default async function handler(req, res) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: `${systemContext}\n\n${userPrompt}` }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 480 },
+        generationConfig: { temperature: 0.4, maxOutputTokens: 360 },
       }),
     });
 
