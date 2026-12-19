@@ -17,7 +17,7 @@ function SubjectTooltip({ active, payload }) {
   return (
     <div
       style={{
-        background: '#0f172a',
+        background: '#111114',
         color: '#f8fafc',
         padding: '8px 12px',
         borderRadius: 8,
@@ -80,8 +80,8 @@ export function SubjectDistributionChart({
             axisLine={false}
             tickLine={false}
           />
-          <Tooltip content={<SubjectTooltip />} cursor={{ fill: 'rgba(79,70,229,0.06)' }} />
-          <Bar dataKey="minutes" fill="#6366f1" radius={[0, 6, 6, 0]} maxBarSize={26} />
+          <Tooltip content={<SubjectTooltip />} cursor={{ fill: 'rgba(37,99,235,0.08)' }} />
+          <Bar dataKey="minutes" fill="#3b82f6" radius={[0, 6, 6, 0]} maxBarSize={26} />
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -1,57 +1,61 @@
 :root {
-  /* Surfaces */
-  --bg-canvas: #f6f7fb;
+  /* Surfaces — Crisp Ice Paper & Deep Midnight Blue */
+  --bg-canvas: #f3f6fc;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --bg-sidebar: #0f172a;
-  --bg-sidebar-hover: rgba(255, 255, 255, 0.07);
-  --bg-sidebar-active: rgba(99, 102, 241, 0.18);
+  --bg-subtle: #e8eef8;
+  --bg-sidebar: #09152f;
+  --bg-sidebar-hover: rgba(147, 197, 253, 0.08);
+  --bg-sidebar-active: rgba(250, 204, 21, 0.14);
 
   /* Text */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-on-dark: #f8fafc;
-  --text-on-dark-muted: #94a3b8;
+  --text-primary: #0b1630;
+  --text-secondary: #334566;
+  --text-muted: #5d6f8f;
+  --text-on-dark: #f0f6ff;
+  --text-on-dark-muted: #8fa6cc;
 
   /* Borders */
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-subtle: #dbe4f0;
+  --border-strong: #c2d1e5;
 
-  /* Accent (Restrained Indigo / Violet) */
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: #eef2ff;
-  --accent-border: #c7d2fe;
+  /* Brand Accents — Royal Blue + Signal Yellow */
+  --accent: #2563eb;
+  --accent-bright: #3b82f6;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --accent-border: #bfdbfe;
+  --highlight: #facc15;
+  --highlight-deep: #eab308;
 
   /* Semantic Status */
   --success: #059669;
   --success-bg: #ecfdf5;
   --success-border: #a7f3d0;
 
-  --warning: #d97706;
-  --warning-bg: #fffbeb;
-  --warning-border: #fde68a;
+  --warning: #b45309;
+  --warning-bg: #fefce8;
+  --warning-border: #fde047;
 
   --danger: #dc2626;
   --danger-bg: #fef2f2;
   --danger-border: #fecaca;
 
-  --info: #4f46e5;
-  --info-bg: #eef2ff;
-  --info-border: #c7d2fe;
+  --info: #1d4ed8;
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
 
   /* Typography */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Radii & Shadows */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+  --shadow-xs: 0 1px 2px rgba(9, 21, 47, 0.05);
+  --shadow-sm: 0 2px 6px rgba(9, 21, 47, 0.07), 0 1px 2px rgba(9, 21, 47, 0.04);
+  --shadow-md: 0 14px 30px -8px rgba(9, 21, 47, 0.16), 0 4px 10px -4px rgba(9, 21, 47, 0.06);
 
   /* Layout */
   --sidebar-width: 248px;

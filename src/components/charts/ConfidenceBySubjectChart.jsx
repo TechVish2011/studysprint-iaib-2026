@@ -17,7 +17,7 @@ function ConfidenceTooltip({ active, payload }) {
   return (
     <div
       style={{
-        background: '#0f172a',
+        background: '#111114',
         color: '#f8fafc',
         padding: '8px 12px',
         borderRadius: 8,

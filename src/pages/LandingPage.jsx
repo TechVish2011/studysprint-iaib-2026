@@ -10,7 +10,6 @@ import {
   Lock,
   NotebookPen,
   PlayCircle,
-  Sparkles,
   Trophy,
 } from 'lucide-react';
 import {
@@ -26,21 +25,25 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 const FEATURES = [
   {
+    index: '01',
     icon: BarChart3,
     title: 'Rolling 7-Day Intelligence',
     desc: 'Track real study hours, subject confidence trends, and neglected-subject alerts with zero fake stats.',
   },
   {
+    index: '02',
     icon: Bot,
     title: '4 Personalised AI Bots',
     desc: 'Planner, Concept Tutor, Exam Strategist, and Diary & Habit Bots tailored to your grade & subjects.',
   },
   {
+    index: '03',
     icon: NotebookPen,
     title: 'Personal Diary & Task Manager',
     desc: 'Organize daily study tasks by priority and log your daily focus mood and reflections.',
   },
   {
+    index: '04',
     icon: Trophy,
     title: 'Real-User Leaderboards & Leagues',
     desc: 'Compete fairly with capped daily XP across Bronze to Master leagues using real student accounts.',
@@ -173,11 +176,15 @@ export function LandingPage({ onAuthSuccess }) {
         <section className="landing-hero">
           <div className="landing-hero-copy">
             <span className="landing-pill">
-              <Sparkles size={14} />
-              YOUR PERSONAL LEARNING OS
+              <span className="landing-pill-dot" aria-hidden="true" />
+              STUDENT LEARNING OS · v2
             </span>
             <h1 className="landing-h1">
-              Study Smarter. Track Progress. Dominate Academics.
+              Study Smarter.
+              <br />
+              Track Proof.
+              <br />
+              <span className="landing-h1-accent">Dominate Exams.</span>
             </h1>
             <p className="landing-lead">
               Everything you need to level up your learning, in one place. Track your growth,
@@ -187,15 +194,15 @@ export function LandingPage({ onAuthSuccess }) {
 
             <div className="landing-highlights">
               <span>
-                <CheckCircle2 size={15} color="#34d399" />
+                <CheckCircle2 size={15} color="#facc15" />
                 7-Day Analytics &amp; Personal Study Diary
               </span>
               <span>
-                <CheckCircle2 size={15} color="#34d399" />
+                <CheckCircle2 size={15} color="#facc15" />
                 4 Personalised AI Bots, One Study OS
               </span>
               <span>
-                <CheckCircle2 size={15} color="#34d399" />
+                <CheckCircle2 size={15} color="#facc15" />
                 Real Student Leaderboards. Real Progress.
               </span>
             </div>
@@ -231,12 +238,12 @@ export function LandingPage({ onAuthSuccess }) {
             </div>
 
             <div className="micro-demo-box">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                <strong style={{ fontSize: 13, color: '#e0e7ff' }}>
-                  Interactive Preview: What are you preparing for?
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                <strong style={{ fontSize: 12.5, color: '#f4f4f5', fontFamily: 'var(--font-mono)', letterSpacing: '0.02em' }}>
+                  SPRINT PREVIEW // SELECT TRACK
                 </strong>
-                <span className="badge badge-accent">
-                  +{Math.round((demoMinutes / 45) * 20)} Sprint XP
+                <span className="badge badge-ember-dark">
+                  +{Math.round((demoMinutes / 45) * 20)} XP / SESSION
                 </span>
               </div>
               <div className="preset-row" style={{ marginBottom: 10 }}>
@@ -269,17 +276,17 @@ export function LandingPage({ onAuthSuccess }) {
           </div>
 
           <div id="auth-gate" className="landing-auth-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div>
-                <h2 style={{ fontSize: 20, fontWeight: 700, color: '#0f172a' }}>
+                <h2 style={{ fontSize: 20, fontWeight: 700, color: '#fafafa', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }}>
                   {authTab === 'signup' ? 'Create Student Account' : 'Welcome Back'}
                 </h2>
-                <p style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
+                <p style={{ fontSize: 13, color: '#a1a1aa', marginTop: 2 }}>
                   Sign in required to access your StudySprint workspace.
                 </p>
               </div>
-              <span className="kpi-icon accent">
-                <Lock size={16} />
+              <span className="landing-auth-icon">
+                <Lock size={15} />
               </span>
             </div>
 
@@ -407,9 +414,12 @@ export function LandingPage({ onAuthSuccess }) {
             const Icon = feat.icon;
             return (
               <div key={feat.title} className="landing-feature-card">
-                <span className="kpi-icon accent">
-                  <Icon size={17} />
-                </span>
+                <div className="landing-feature-top">
+                  <span className="landing-feature-icon">
+                    <Icon size={16} />
+                  </span>
+                  <span className="landing-feature-index">{feat.index}</span>
+                </div>
                 <h3>{feat.title}</h3>
                 <p>{feat.desc}</p>
               </div>
@@ -419,13 +429,13 @@ export function LandingPage({ onAuthSuccess }) {
 
         <section className="landing-footer-strip">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Compass size={16} color="#a5b4fc" />
+            <Compass size={15} color="#facc15" />
             <span>Created by Vishnu Pratap Singh · StudySprint Learning OS</span>
             <a
               href="https://www.linkedin.com/in/vishverse7"
               target="_blank"
               rel="noreferrer"
-              style={{ color: '#93c5fd', fontWeight: 600, textDecoration: 'none' }}
+              style={{ color: '#e4e4e7', fontWeight: 600, textDecoration: 'none' }}
             >
               LinkedIn
             </a>
@@ -433,7 +443,7 @@ export function LandingPage({ onAuthSuccess }) {
               href="https://github.com/TechVish2011/studysprint-iaib-2026"
               target="_blank"
               rel="noreferrer"
-              style={{ color: '#cbd5e1', fontWeight: 600, textDecoration: 'none' }}
+              style={{ color: '#a1a1aa', fontWeight: 600, textDecoration: 'none' }}
             >
               GitHub
             </a>
@@ -509,7 +519,7 @@ export function LandingPage({ onAuthSuccess }) {
             <video
               controls
               playsInline
-              style={{ width: '100%', borderRadius: 10, background: '#0f172a' }}
+              style={{ width: '100%', borderRadius: 10, background: '#09152f' }}
               src="./studysprint-tutorial.mp4"
             >
               Your browser does not support embedded video.

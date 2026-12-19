@@ -154,8 +154,9 @@ export function AppShell({
               style={{
                 padding: '7px 9px',
                 fontSize: 12,
-                background: 'rgba(99, 102, 241, 0.2)',
-                color: '#e0e7ff',
+                background: 'rgba(37, 99, 235, 0.24)',
+                border: '1px solid rgba(96, 165, 250, 0.35)',
+                color: '#dbeafe',
               }}
               onClick={onOpenGuide}
             >
@@ -173,7 +174,7 @@ export function AppShell({
                 width: 36,
                 padding: '7px',
                 justifyContent: 'center',
-                background: explainMode ? '#4f46e5' : 'rgba(255,255,255,0.08)',
+                background: explainMode ? '#2563eb' : 'rgba(255,255,255,0.06)',
                 color: '#ffffff',
                 flexShrink: 0,
               }}
@@ -197,9 +198,11 @@ export function AppShell({
             <span
               className="badge"
               style={{
-                background: 'rgba(99, 102, 241, 0.25)',
-                color: '#c7d2fe',
-                fontSize: 11,
+                background: 'rgba(250, 204, 21, 0.16)',
+                border: '1px solid rgba(250, 204, 21, 0.38)',
+                color: '#fde047',
+                fontSize: 10.5,
+                fontFamily: 'var(--font-mono)',
               }}
             >
               {sprintScores.league.current.name} · {sprintScores.weeklyXP} XP
@@ -251,7 +254,7 @@ export function AppShell({
               type="button"
               className="mobile-menu-trigger"
               aria-label="Toggle Explain Buttons mode"
-              style={{ background: explainMode ? '#4f46e5' : undefined }}
+              style={{ background: explainMode ? '#2563eb' : undefined }}
               onClick={onToggleExplainMode}
             >
               <HelpCircle size={17} />

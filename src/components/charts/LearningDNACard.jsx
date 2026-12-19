@@ -61,9 +61,9 @@ export function LearningDNACard({ sessions, tasks, weeklyProgress, streaks, subj
             <Radar
               name="Study DNA"
               dataKey="score"
-              stroke="#4f46e5"
-              fill="#6366f1"
-              fillOpacity={0.35}
+              stroke="#2563eb"
+              fill="#facc15"
+              fillOpacity={0.3}
             />
           </RadarChart>
         </ResponsiveContainer>

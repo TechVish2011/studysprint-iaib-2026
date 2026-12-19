@@ -4,10 +4,10 @@ import { formatDuration } from '../../services/calculations';
 
 function getCellColor(minutes) {
   if (!minutes || minutes <= 0) return 'var(--bg-subtle)';
-  if (minutes < 30) return '#c7d2fe';
-  if (minutes < 60) return '#818cf8';
-  if (minutes < 120) return '#4f46e5';
-  return '#312e81';
+  if (minutes < 30) return '#fef08a';
+  if (minutes < 60) return '#facc15';
+  if (minutes < 120) return '#3b82f6';
+  return '#1d4ed8';
 }
 
 export function FocusHeatmap({ sessions }) {

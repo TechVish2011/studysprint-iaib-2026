@@ -17,7 +17,7 @@ function TrendTooltip({ active, payload }) {
   return (
     <div
       style={{
-        background: '#0f172a',
+        background: '#111114',
         color: '#f8fafc',
         padding: '8px 12px',
         borderRadius: 8,
@@ -63,8 +63,8 @@ export function DailyTrendChart({ data, emptyAction }) {
             tickLine={false}
             unit="m"
           />
-          <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(79,70,229,0.06)' }} />
-          <Bar dataKey="totalMinutes" fill="#4f46e5" radius={[6, 6, 0, 0]} maxBarSize={42} />
+          <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(37,99,235,0.08)' }} />
+          <Bar dataKey="totalMinutes" fill="#2563eb" radius={[6, 6, 0, 0]} maxBarSize={42} />
         </BarChart>
       </ResponsiveContainer>
     </div>
