@@ -6,10 +6,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONArray
 
@@ -30,8 +32,20 @@ class MainActivity : AppCompatActivity() {
       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
     }
     webView.webViewClient = WebViewClient()
+    webView.webChromeClient = WebChromeClient()
     webView.addJavascriptInterface(FocusBridge(this), "StudySprintAndroid")
     webView.loadUrl("https://studysprint-os.vercel.app/?skipIntro=1")
+
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        if (webView.canGoBack()) {
+          webView.goBack()
+        } else {
+          isEnabled = false
+          onBackPressedDispatcher.onBackPressed()
+        }
+      }
+    })
 
     intent.getStringExtra("blocked_app")?.let { blocked ->
       Toast.makeText(this, "Focus Shield blocked $blocked — stay locked in!", Toast.LENGTH_SHORT).show()
