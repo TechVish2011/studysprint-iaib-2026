@@ -9,8 +9,13 @@ const MAGICK = 'C:\\Users\\Vishnu\\AppData\\Local\\Programs\\ImageMagick\\magick
 const PYTHON = 'C:\\Users\\Vishnu\\AppData\\Local\\Programs\\Python\\Python312\\python.exe';
 
 const SHOTS_DIR = path.resolve('scratch-assets/shots');
-const WORK_DIR = path.resolve('scratch-visual-showcase');
+const WORK_DIR = path.resolve('scratch-visual-showcase-v2');
 const OUT_MP4 = path.resolve('output/studysprint-showcase.mp4');
+
+// Optional ElevenLabs support (never commit API keys to git!)
+// Pass ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID (e.g. Keshav voice ID) via env vars.
+const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || '';
+const ELEVENLABS_VOICE_ID = process.env.ELEVENLABS_VOICE_ID || '';
 
 fs.rmSync(WORK_DIR, { recursive: true, force: true });
 fs.mkdirSync(WORK_DIR, { recursive: true });
@@ -28,19 +33,51 @@ function probeDurationSec(filePath) {
   return Math.max(2.0, parseFloat(out) || 4.0);
 }
 
-// Visual-first rule: MAX 2–4 words per frame. Let animation + real UI tell the story!
+async function synthesizeVoice(text, outMp3) {
+  if (ELEVENLABS_API_KEY && ELEVENLABS_VOICE_ID) {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(ELEVENLABS_VOICE_ID)}`, {
+      method: 'POST',
+      headers: {
+        'xi-api-key': ELEVENLABS_API_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'audio/mpeg',
+      },
+      body: JSON.stringify({
+        text,
+        model_id: 'eleven_multilingual_v2',
+        voice_settings: { stability: 0.48, similarity_boost: 0.78 },
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`ElevenLabs HTTP ${res.status}`);
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    fs.writeFileSync(outMp3, buf);
+    return 'elevenlabs';
+  }
+
+  // Fallback: closest free natural Indian-English male neural voice
+  execFileSync(
+    PYTHON,
+    ['-m', 'edge_tts', '--voice', 'en-IN-PrabhatNeural', '--rate=+32%', '--text', text, '--write-media', outMp3],
+    { stdio: 'pipe' }
+  );
+  return 'edge-tts:en-IN-PrabhatNeural';
+}
+
+// Visual-first rule: MAX 2–4 words per frame. Let motion + real UI tell the story!
 const SCENES = [
   {
     id: '01_time_loss',
     type: 'time_loss',
     narration:
-      'Every student knows the biggest lie ever told: I will just watch one five-minute video. Forty-seven minutes later, you know random internet lore, and Physics is still sitting at two percent.',
+      'Every student knows the biggest lie ever told at eleven forty-seven at night: I will just watch one five-minute lecture. Blink twice, and forty-seven minutes are gone to reels, shorts, and group chats, while Physics is still sitting on page two.',
   },
   {
     id: '02_three_fails',
     type: 'three_fails',
     narration:
-      'You are not lazy. Your tools are just blind. A timer cannot block Instagram. A checklist cannot feel weak confidence. And sitting for six hours without proof is just cardio for your chair.',
+      'Here is the plot twist: you are not lazy. Your tools are just blind. A plain timer politely watches you open Instagram. A static checklist has no clue your confidence is crashing. And sitting at a desk for six hours with zero proof is basically cardio for your chair.',
   },
   {
     id: '03_hero_reveal',
@@ -50,56 +87,76 @@ const SCENES = [
     tag: 'ONE OS',
     accent: '#6366f1',
     narration:
-      'Meet StudySprint — one clean Learning OS built to kill distractions, run real sprints, and turn effort into visual proof.',
+      'That is why we built StudySprint — one clean, distraction-free Student Learning OS designed to turn effort into real, measurable proof every single week.',
   },
   {
-    id: '04_shield_block',
+    id: '04_google_login',
+    type: 'google_spot',
+    shot: '02_landing_login.png',
+    narration:
+      'Getting in takes five seconds. Sign in straight with your Google account or a private email, pick your academic track, and every single chart, task, and XP milestone stays completely isolated to you.',
+  },
+  {
+    id: '05_shield_block',
     type: 'shield_visual',
     shot: '04_focus_shield.png',
     narration:
-      'Flip on Focus Shield. Pick your distracting apps, hit start, and watch willpower get replaced by a lock that actually calls out every tab switch.',
+      'Now stop trusting willpower at midnight. Flip on Focus Shield, choose a preset like Exam Lockdown or Social Detox, and select the exact apps that steal your night. Switch tabs during a sprint, and your live Integrity Score calls you out immediately.',
   },
   {
-    id: '05_phone_wall',
+    id: '06_phone_wall',
     type: 'phone_wall',
     mobileShot: '10_mobile_overview.png',
     narration:
-      'Because your phone is the real villain, StudySprint works on Android with an offline app and a real downloadable APK that pulls you straight back whenever you reflex-open Instagram.',
+      'Because let us be honest, your laptop is rarely the villain — your phone is. StudySprint runs smoothly on Android as an offline app, and ships with a real downloadable three-megabyte APK powered by Android Accessibility Service to pull you straight back whenever you reflex-open Instagram or YouTube.',
   },
   {
-    id: '06_spotlight_weak',
+    id: '07_study_logger',
+    type: 'confidence_visual',
+    shot: '05_study_sessions.png',
+    narration:
+      'When your sprint ends, logging takes ten seconds: pick the subject, topic, minutes, and an honest one-to-five confidence rating. Pair it with built-in Focus Studio soundscapes like brown noise or soft rain so deep focus actually feels calm.',
+  },
+  {
+    id: '08_spotlight_weak',
     type: 'spotlight',
     shot: '03_overview.png',
     label: 'WEAK SPOT',
     narration:
-      'Every completed sprint updates your last seven days automatically — spotlighting your weakest subject before exam week does.',
+      'No calendar-week excuses here. StudySprint calculates your true rolling last seven days, tracks your exam countdown, and puts a bright warning spotlight straight on your lowest-confidence subject before mock tests embarrass you.',
   },
   {
-    id: '07_ai_nodes',
+    id: '09_ai_nodes',
     type: 'ai_nodes',
     shot: '07_ai_bots.png',
     narration:
-      'Four specialized AI bots turn your actual data into a three-day game plan, flashcards, and a career forecast inside Plan Your Future.',
+      'Feeling overwhelmed? Four specialized AI study bots read your real sessions, pending tasks, and diary reflections to build a concrete three-day game plan in one click, paired with SM-2 spaced-repetition flashcards that hit right before you forget.',
   },
   {
-    id: '08_kanban_fly',
+    id: '10_future_forecast',
+    type: 'forecast_bars',
+    narration:
+      'Inside Plan Your Future, plug in your interests or an optional Gemini API key to extract hidden patterns, compare what happens if you keep your current pace versus adjusting today, and explore personalized twelve-month career roadmaps.',
+  },
+  {
+    id: '11_kanban_fly',
     type: 'kanban_fly',
     shot: '06_diary_kanban.png',
     narration:
-      'Move tasks out of your head — from To Do, to Doing, to Done — and leave a two-line reflection so tomorrow starts calm.',
+      'Anxiety loves a messy head. Drag tasks smoothly from To Do to Doing to Done on your Kanban board, and drop a quick two-line reflection in your study diary so tomorrow starts calm instead of frantic.',
   },
   {
-    id: '09_heat_rise',
+    id: '12_heat_rise',
     type: 'heat_rise',
     shot: '08_analytics.png',
     narration:
-      'Watch eighty-four days light up in your focus heatmap, and climb honest real-student leagues with fair daily-capped XP.',
+      'Watch eighty-four days light up across your consistency heatmap, and climb honest real-student leaderboards from Bronze to Master with daily-capped XP that rewards steady habits instead of toxic fourteen-hour cramming.',
   },
   {
-    id: '10_outro_clean',
+    id: '13_outro_clean',
     type: 'outro',
     narration:
-      'Do not fix your whole life tonight. Just visit studysprint-os.vercel.app, run one twenty-five minute sprint, and watch what happens. Built by Vishnu Pratap Singh.',
+      'Dark mode, offline ready, real Android APK, Google Sign-In, and free to start. You do not need to overhaul your whole life tonight. Just visit studysprint-os.vercel.app, run one twenty-five minute sprint, and watch your week transform. Built by Vishnu Pratap Singh.',
   },
 ];
 
@@ -137,7 +194,7 @@ function buildHtml(s, index) {
 
   if (s.type === 'time_loss') {
     body = `<div class="stage" style="flex-direction:column;gap:34px">
-      <div id="t1" class="chip" style="border-color:#ef4444;color:#fca5a5">11:47 PM</div>
+      <div class="chip" style="border-color:#ef4444;color:#fca5a5">11:47 PM</div>
       <div id="clk" class="big-word" style="font-size:150px;color:#f87171;font-variant-numeric:tabular-nums">00:05</div>
       <div style="width:760px;display:flex;flex-direction:column;gap:18px">
         <div style="display:flex;align-items:center;gap:18px">
@@ -158,12 +215,12 @@ function buildHtml(s, index) {
       <div id="ic2" class="chip" style="position:absolute;bottom:195px;left:165px;background:#16a34a;border-color:#86efac">WA</div>
     </div>`;
     anim = `
-      const mins=Math.min(47,5+Math.floor(easeOut(t/4.6)*42));
+      const mins=Math.min(47,5+Math.floor(easeOut(t/5.2)*42));
       clk.textContent='00:'+String(mins).padStart(2,'0');
-      bReels.style.width=(8+easeOut(t/4.6)*88).toFixed(1)+'%';
+      bReels.style.width=(8+easeOut(t/5.2)*88).toFixed(1)+'%';
       ['ic0','ic1','ic2'].forEach((id,i)=>{
-        const el=document.getElementById(id), q=easeBack((t-(0.5+i*0.9))/0.5);
-        el.style.opacity=t>(0.5+i*0.9)?1:0;
+        const el=document.getElementById(id), q=easeBack((t-(0.6+i*1.0))/0.5);
+        el.style.opacity=t>(0.6+i*1.0)?1:0;
         el.style.transform='translateY('+(Math.sin(t*2.6+i)*12)+'px) scale('+(0.5+0.5*q)+') rotate('+((i-1)*9)+'deg)';
       });`;
   } else if (s.type === 'three_fails') {
@@ -184,8 +241,8 @@ function buildHtml(s, index) {
         const q=easeBack((t-(0.2+i*0.7))/0.5);
         b.style.opacity=Math.min(1,Math.max(0,(t-(0.2+i*0.7))/0.2));
         b.style.transform='translateY('+((1-q)*40)+'px) scale('+(0.8+0.2*q)+')';
-        const xq=easeBack((t-(1.4+i*0.9))/0.35);
-        x.style.opacity=t>(1.4+i*0.9)?0.92:0;
+        const xq=easeBack((t-(1.8+i*1.0))/0.35);
+        x.style.opacity=t>(1.8+i*1.0)?0.92:0;
         x.style.transform='scale('+(1.8-0.8*xq)+') rotate(-12deg)';
       }`;
   } else if (s.type === 'hero_shot') {
@@ -199,9 +256,24 @@ function buildHtml(s, index) {
     anim = `
       const q=easeBack((t-0.1)/0.75);
       fr.style.opacity=Math.min(1,t/0.35);
-      fr.style.transform='perspective(1200px) rotateX('+((1-q)*12)+'deg) scale('+(0.88+0.12*q+t*0.006)+')';
+      fr.style.transform='perspective(1200px) rotateX('+((1-q)*12)+'deg) scale('+(0.88+0.12*q+t*0.005)+')';
       lbl.style.transform='translateY('+((1-easeOut(t/0.5))*20)+'px)';
       tg.style.transform='scale('+(0.8+0.2*easeBack((t-0.4)/0.45))+')';`;
+  } else if (s.type === 'google_spot') {
+    body = `<div class="stage" style="flex-direction:column;gap:22px;padding:30px 56px">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div class="big-word" style="font-size:50px">ONE TAP</div>
+        <div class="chip" style="background:#16a34a;border-color:#86efac">GOOGLE LOGIN</div>
+      </div>
+      <div id="fr" class="ui-frame" style="width:940px;position:relative">
+        <img src="${img}"/>
+        <div id="ringBox" style="position:absolute;bottom:7%;right:6%;width:35%;height:10%;border:5px solid #22c55e;border-radius:14px;box-shadow:0 0 0 12px rgba(34,197,94,0.28),0 0 36px rgba(34,197,94,0.55)"></div>
+      </div>
+    </div>`;
+    anim = `
+      fr.style.transform='scale('+(0.95+easeOut(t/0.8)*0.05)+')';
+      ringBox.style.transform='scale('+(1+Math.sin(t*6)*0.04)+')';
+      ringBox.style.opacity=t>0.7?'1':'0';`;
   } else if (s.type === 'shield_visual') {
     body = `<div class="stage" style="gap:46px;padding:40px 64px">
       <div style="position:relative;width:300px;height:300px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
@@ -247,6 +319,23 @@ function buildHtml(s, index) {
       ph.style.transform='translateY('+((1-q)*70+Math.sin(t*1.8)*8)+'px) rotate('+(-3+Math.sin(t)*2)+'deg)';
       const p=1+(t%1.6)*0.22; pr.style.transform='scale('+p+')'; pr.style.opacity=String(Math.max(0,0.8-(t%1.6)*0.5));
       blk.style.opacity=t>1.4?1:0; blk.style.transform='scale('+(0.75+0.25*easeBack((t-1.4)/0.4))+')';`;
+  } else if (s.type === 'confidence_visual') {
+    body = `<div class="stage" style="flex-direction:column;gap:22px;padding:30px 56px">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div class="big-word" style="font-size:48px">10 SEC</div>
+        ${[1, 2, 3, 4, 5].map((n) => `<div id="st${n}" class="chip" style="padding:8px 15px;border-color:#334155;color:#64748b">★ ${n}</div>`).join('')}
+      </div>
+      <div id="fr" class="ui-frame" style="width:930px"><img src="${img}"/></div>
+    </div>`;
+    anim = `
+      for(let n=1;n<=5;n++){
+        const el=document.getElementById('st'+n), on=t>(0.5+n*0.4);
+        el.style.borderColor=on?'#f59e0b':'#334155';
+        el.style.color=on?'#fde68a':'#64748b';
+        el.style.background=on?'rgba(245,158,11,0.22)':'rgba(15,23,42,0.85)';
+        el.style.transform=on?'scale('+(1+Math.sin(t*4+n)*0.05)+')':'scale(0.95)';
+      }
+      fr.style.transform='scale('+(0.95+easeOut(t/0.8)*0.05)+')';`;
   } else if (s.type === 'spotlight') {
     body = `<div class="stage" style="flex-direction:column;gap:20px;padding:30px 56px">
       <div style="display:flex;align-items:center;gap:16px">
@@ -260,8 +349,7 @@ function buildHtml(s, index) {
     </div>`;
     anim = `
       fr.style.transform='scale('+(0.94+easeOut(t/0.8)*0.06)+')';
-      const sPulse=1+Math.sin(t*6)*0.045;
-      ringBox.style.transform='scale('+sPulse+')';
+      ringBox.style.transform='scale('+(1+Math.sin(t*6)*0.045)+')';
       ringBox.style.opacity=t>0.8?'1':'0';`;
   } else if (s.type === 'ai_nodes') {
     body = `<div class="stage" style="flex-direction:column;gap:24px;padding:34px 56px">
@@ -277,6 +365,30 @@ function buildHtml(s, index) {
         el.style.transform='translateY('+((1-q)*-22)+'px) scale('+(0.8+0.2*q)+')';
       }
       fr.style.transform='perspective(1200px) rotateY('+(Math.sin(t*0.8)*3)+'deg) scale('+(0.94+easeOut(t/0.9)*0.06)+')';`;
+  } else if (s.type === 'forecast_bars') {
+    body = `<div class="stage" style="flex-direction:column;gap:28px">
+      <div class="big-word" style="font-size:48px">PLAN YOUR FUTURE</div>
+      <div style="display:flex;gap:72px;align-items:flex-end;height:255px;margin-top:10px">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+          <div style="font-size:32px;font-weight:900;color:#f87171">1.9 / 5</div>
+          <div id="fb1" style="width:150px;height:40px;border-radius:20px 20px 8px 8px;background:linear-gradient(180deg,#ef4444,#7f1d1d)"></div>
+          <div class="chip" style="border-color:#ef4444;color:#fca5a5">SAME PACE</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+          <div style="font-size:32px;font-weight:900;color:#4ade80">4.2 / 5</div>
+          <div id="fb2" style="width:150px;height:40px;border-radius:20px 20px 8px 8px;background:linear-gradient(180deg,#22c55e,#14532d)"></div>
+          <div class="chip" style="border-color:#22c55e;color:#86efac">ADJUST NOW</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px">
+        <div class="chip">GEMINI AI</div>
+        <div class="chip">CAREER MATCH</div>
+        <div class="chip">12-MO ROADMAP</div>
+      </div>
+    </div>`;
+    anim = `
+      fb1.style.height=(40+easeOut((t-0.3)/1.4)*55)+'px';
+      fb2.style.height=(40+easeOut((t-0.6)/1.6)*145)+'px';`;
   } else if (s.type === 'kanban_fly') {
     body = `<div class="stage" style="position:relative">
       <img src="${img}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.22;filter:blur(5px)"/>
@@ -289,7 +401,7 @@ function buildHtml(s, index) {
       </div>
     </div>`;
     anim = `
-      const s1=easeOut((t-0.7)/1.1), s2=easeOut((t-2.4)/1.1);
+      const s1=easeOut((t-0.7)/1.2), s2=easeOut((t-2.6)/1.2);
       tk.style.transform='translateX('+(s1*284+s2*284)+'px) scale('+(1+Math.sin(t*4)*0.02)+')';
       tk.style.background=s2>0.6?'#16a34a':s1>0.5?'#6366f1':'#4f46e5';`;
   } else if (s.type === 'heat_rise') {
@@ -307,8 +419,8 @@ function buildHtml(s, index) {
     </div>`;
     anim = `
       const cols=['#312e81','#4f46e5','#6366f1','#22c55e'];
-      for(let i=0;i<84;i++){const on=t>(0.2+i*0.045);document.getElementById('sq'+i).style.background=on?cols[(i*3)%cols.length]:'#1e293b';}
-      for(let i=0;i<6;i++){const on=t>(0.8+i*0.5);const el=document.getElementById('lr'+i);el.style.borderColor=on?'#f59e0b':'#334155';el.style.color=on?'#fde68a':'#64748b';}
+      for(let i=0;i<84;i++){const on=t>(0.2+i*0.055);document.getElementById('sq'+i).style.background=on?cols[(i*3)%cols.length]:'#1e293b';}
+      for(let i=0;i<6;i++){const on=t>(0.8+i*0.6);const el=document.getElementById('lr'+i);el.style.borderColor=on?'#f59e0b':'#334155';el.style.color=on?'#fde68a':'#64748b';}
       fr.style.transform='scale('+(0.95+easeOut(t/0.9)*0.05)+')';`;
   } else if (s.type === 'outro') {
     body = `<div class="stage" style="flex-direction:column;gap:26px;text-align:center">
@@ -340,7 +452,8 @@ function buildHtml(s, index) {
       clk=document.getElementById('clk'),bReels=document.getElementById('bReels'),fr=document.getElementById('fr'),lbl=document.getElementById('lbl'),
       tg=document.getElementById('tg'),rg1=document.getElementById('rg1'),rg2=document.getElementById('rg2'),tm=document.getElementById('tm'),
       ph=document.getElementById('ph'),pr=document.getElementById('pr'),blk=document.getElementById('blk'),ringBox=document.getElementById('ringBox'),
-      tk=document.getElementById('tk'),lg=document.getElementById('lg'),hd=document.getElementById('hd'),url=document.getElementById('url'),cr=document.getElementById('cr');
+      tk=document.getElementById('tk'),lg=document.getElementById('lg'),hd=document.getElementById('hd'),url=document.getElementById('url'),cr=document.getElementById('cr'),
+      fb1=document.getElementById('fb1'),fb2=document.getElementById('fb2');
     window.__seek=function(t,gp){
       g.style.transform='translate('+((t*16)%52)+'px,'+((t*10)%52)+'px)';
       o1.style.transform='translate('+(Math.sin(t*0.6)*95)+'px,'+(Math.cos(t*0.4)*60)+'px)';
@@ -355,20 +468,23 @@ function buildHtml(s, index) {
 }
 
 async function main() {
-  const fps = 16;
+  const fps = 12; // Fast, silky rendering for full 2.5m cut -> 30fps H.264 output
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const meta = [];
+  let voiceUsed = '';
   for (let i = 0; i < SCENES.length; i += 1) {
     const mp3 = path.join(WORK_DIR, `${SCENES[i].id}.mp3`);
-    execFileSync(PYTHON, ['-m', 'edge_tts', '--voice', 'en-US-AvaMultilingualNeural', '--rate=+5%', '--text', SCENES[i].narration, '--write-media', mp3], { stdio: 'pipe' });
+    voiceUsed = await synthesizeVoice(SCENES[i].narration, mp3);
     const dur = probeDurationSec(mp3);
-    const frames = Math.ceil((dur + 0.3) * fps);
+    const frames = Math.ceil((dur + 0.35) * fps);
     meta.push({ mp3, frames, sec: frames / fps });
-    console.log(`VO ${i + 1}/10 ${SCENES[i].id}: ${(frames / fps).toFixed(2)}s`);
+    console.log(`VO ${i + 1}/${SCENES.length} ${SCENES[i].id}: ${(frames / fps).toFixed(2)}s (${voiceUsed})`);
   }
 
-  const segs = [];
   const totalSec = meta.reduce((a, b) => a + b.sec, 0);
+  console.log(`TOTAL PLANNED DURATION: ${totalSec.toFixed(2)}s (${(totalSec / 60).toFixed(2)} min)`);
+
+  const segs = [];
   let before = 0;
   for (let i = 0; i < SCENES.length; i += 1) {
     const s = SCENES[i], m = meta[i];
@@ -395,7 +511,7 @@ async function main() {
     ], { stdio: 'pipe' });
     segs.push(seg);
     before += m.sec;
-    console.log(`Rendered ${i + 1}/10 ${s.id}`);
+    console.log(`Rendered ${i + 1}/${SCENES.length} ${s.id}`);
   }
   await browser.close();
 
@@ -415,13 +531,14 @@ async function main() {
   const qcDir = path.join(WORK_DIR, 'qc');
   fs.mkdirSync(qcDir, { recursive: true });
   const qcs = [];
-  for (let k = 0; k < 9; k += 1) {
-    const outJ = path.join(qcDir, `q_${k + 1}.jpg`);
-    execFileSync(FFMPEG, ['-y', '-ss', Math.min(full - 1, (k / 9) * full + 4).toFixed(2), '-i', OUT_MP4, '-frames:v', '1', '-q:v', '3', outJ], { stdio: 'pipe' });
+  for (let k = 0; k < 12; k += 1) {
+    const outJ = path.join(qcDir, `q_${String(k + 1).padStart(2, '0')}.jpg`);
+    execFileSync(FFMPEG, ['-y', '-ss', Math.min(full - 1, (k / 12) * full + 4).toFixed(2), '-i', OUT_MP4, '-frames:v', '1', '-q:v', '3', outJ], { stdio: 'pipe' });
     qcs.push(outJ);
   }
-  execFileSync(MAGICK, ['montage', ...qcs, '-tile', '3x3', '-geometry', '426x240+6+6', path.join(WORK_DIR, 'visual_qc.png')], { stdio: 'pipe' });
-  console.log('VISUAL_SHOWCASE_FFPROBE:', execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,sample_rate,channels:format=duration,size', '-of', 'json', OUT_MP4], { encoding: 'utf8' }));
+  execFileSync(MAGICK, ['montage', ...qcs, '-tile', '4x3', '-geometry', '384x216+6+6', path.join(WORK_DIR, 'visual_v2_qc.png')], { stdio: 'pipe' });
+  console.log('VOICE_USED:', voiceUsed);
+  console.log('VISUAL_V2_FFPROBE:', execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,sample_rate,channels:format=duration,size', '-of', 'json', OUT_MP4], { encoding: 'utf8' }));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
