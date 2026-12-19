@@ -20,6 +20,7 @@ StudySprint is a React/Vite study-planning and focus application for Ignite AI B
 - **Other configured domain:** `https://studysprint-sand.vercel.app`
 - **Last inspected production source:** `master` at `92a4f6479bb5ccf911c35e37c8964023653ca503`.
 - The changes in this branch have not been deployed to production.
+- The fixes are pushed to `techvish2011-studysprint-vercel-fixes`, but no Vercel preview was found for that branch. The Vercel project record currently has no linked Git repository, so the push did not start a preview deployment.
 - The last environment inspection found `VITE_GOOGLE_CLIENT_ID`, but no Firebase web settings or `GEMINI_API_KEY`. The old Google Identity Services variable is no longer used by the app.
 
 ## Configuration Required Before Production

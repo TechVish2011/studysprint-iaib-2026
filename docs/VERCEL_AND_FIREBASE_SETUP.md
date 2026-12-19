@@ -32,6 +32,8 @@ Save changes and create a new deployment so Vite builds with the Firebase settin
 
 The old `VITE_GOOGLE_CLIENT_ID` variable supported the previous client-side Google Identity Services flow and is not used by the Firebase web sign-in implementation.
 
+The current Vercel project has no linked Git repository, and the pushed fixes branch did not produce a preview deployment. In Vercel **Project Settings → Git**, connect the intended GitHub repository and confirm the production branch before relying on automatic preview/production deployments. Do not change the production branch to the feature branch as a shortcut.
+
 ## 3. Android Google Sign-In
 
 The Android project uses Credential Manager to obtain a Google ID token, then Firebase Auth verifies the resulting credential. Register Android package `com.studysprint.focus` in the Firebase/Google configuration, add the correct SHA-1 signing fingerprints for debug and release builds, and set the matching Google web client ID in the local Gradle property `googleWebClientId`. Do not commit signing keys or private credentials.
