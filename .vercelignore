@@ -1,0 +1,13 @@
+node_modules
+dist
+scratch-*
+output
+android-app
+docs
+scripts
+tests
+graphify-out
+.git
+.github
+test-results
+playwright-report
