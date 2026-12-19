@@ -1,56 +1,36 @@
-# StudySprint — 210s Pro-Edited Showcase Beat Sheet (`vishnus-mind`)
+# StudySprint — VishThink Showcase Beat Sheet (`2m 40s – 3m 00s`)
 
-- **Final Rendered Duration:** `213.61s` (`3m 34s`) — strictly within `200–225s` target
-- **Structure:** **39 × ~5-second visual beats** (trimmed redundant `10_track_pick`, `25_plan_3day`, `35_real_leagues` to hit `213.61s` at pure `1.0x` natural pace)
-- **Visual Rule:** Max **2–4 words per frame** — real UI screenshots (`scratch-assets/shots/*.png`) + motion graphics carry the story (*show, don't read*)
-- **Core Narrative:** Indirect **ICP "Stay vs Swap"** comparisons (relatable late-night student habits vs. StudySprint OS workflows)
-- **Audio Sync Standard:** Pure `1.0x` natural voice speed (zero `atempo`), 1 MP3 per beat, exact `ffprobe`-locked frame count (`0.00ms` drift).
-  - Primary engine: **ElevenLabs Keshav (`kgtHcFiFHhJ3FFuaGsN7`)** via REST API (`ELEVENLABS_API_KEY=sk_...` + `ELEVENLABS_VOICE_ID`).
-  - Current fallback (when `sk_...` key is not set): **`edge-tts` `en-US-BrianMultilingualNeural`** at `--rate=+0%`.
+- **Target Duration:** `160–180s` (`2m 40s` – `3m 00s`, target **`~170s` / `2m 50s`**)
+- **Voice Engine:** ElevenLabs **`Vishnu`** (`claajdjIQmsOpc5w5TKY`) via `eleven_flash_v2_5` (**0.5 credits/char**, pure `1.0x` natural pace, zero `atempo`)
+  - *Note:* `Keshav` (`lGGFLdW9FzR6iftNrecc`) is a library/professional voice blocked on ElevenLabs free tier (`402 paid_plan_required`); `Vishnu` (`claajdjIQmsOpc5w5TKY`, generated voice in the user's account) works directly via API (`200 OK`).
+- **Structure:** **24 cohesive story beats** (natural flow, dry student humor, sarcastic observations, zero robotic Stay/Swap prompt templates)
+- **Visual Rule:** Max **2–4 words per frame** + real StudySprint UI screenshots (`scratch-assets/shots/*.png`) + animated motion graphics.
 
-## 5-Second Beat Map (42 Beats)
+## Beat Overview (24 Beats · ~2,190 chars · ~1,095 ElevenLabs Credits)
 
-| # | Window | Visual Mode | On-Screen Words (≤4) | ICP Stay vs Swap | Narration Focus |
-|---|---|---|---|---|---|
-| 01 | `0:00–0:05` | `time_loss` | `11:47 PM` | Stay | Late-night hook: one 5-minute lecture lie |
-| 02 | `0:05–0:10` | `reels_drain` | `47 MIN GONE` | Stay | Reels, shorts, group chats steal the night |
-| 03 | `0:10–0:15` | `physics_zero` | `PAGE 2` | Stay | Physics still untouched at midnight |
-| 04 | `0:15–0:20` | `three_fails` | `WRONG TOOLS` | Stay | You're not lazy — your tools are blind |
-| 05 | `0:20–0:25` | `stay_swap_card` | `STAY · TIMER` / `SWAP · PROOF` | Contrast | Plain timer watches you scroll Instagram |
-| 06 | `0:25–0:30` | `stay_swap_card` | `STAY · 6 HRS` / `SWAP · REAL` | Contrast | Sitting six hours without proof = chair cardio |
-| 07 | `0:30–0:35` | `hero_shot` | `STUDYSPRINT` / `ONE OS` | Swap | Reveal StudySprint split-screen hero |
-| 08 | `0:35–0:40` | `stay_swap_card` | `STAY · SCATTERED` / `SWAP · ONE OS` | Contrast | Five apps vs one calm Student Learning OS |
-| 09 | `0:40–0:45` | `google_spot` | `ONE TAP` / `GOOGLE LOGIN` | Swap | Live Google OAuth sign-in, private workspace |
-| 10 | `0:45–0:50` | `track_pick` | `YOUR TRACK` | Swap | Choose Boards / JEE / NEET / Custom subjects |
-| 11 | `0:50–0:55` | `shield_visual` | `SHIELD ON` | Swap | Focus Shield locks out distracting apps |
-| 12 | `0:55–1:00` | `stay_swap_card` | `STAY · REELS` / `SWAP · LOCKDOWN` | Contrast | Exam Lockdown & Social Detox presets |
-| 13 | `1:00–1:05` | `integrity_gauge` | `INTEGRITY 98%` | Swap | Live tab-switch detector catches every slip |
-| 14 | `1:05–1:10` | `phone_wall` | `PHONE LOCKED` | Swap | Phone is the real villain — Android APK ready |
-| 15 | `1:10–1:15` | `apk_badge` | `3.17 MB APK` | Swap | Real AccessibilityService blocker on Android |
-| 16 | `1:15–1:20` | `stay_swap_card` | `STAY · WILLPOWER` / `SWAP · SHIELD` | Contrast | Stop fighting algorithms with willpower alone |
-| 17 | `1:20–1:25` | `confidence_visual` | `10 SEC LOG` | Swap | Log subject, topic, minutes, confidence 1–5 |
-| 18 | `1:25–1:30` | `ambient_studio` | `FOCUS AUDIO` | Swap | Calm brown noise & rain built right in |
-| 19 | `1:30–1:35` | `stay_swap_card` | `STAY · GUESSING` / `SWAP · RATED` | Contrast | Confidence ratings reveal truth over hours |
-| 20 | `1:35–1:40` | `hero_shot` | `LAST 7 DAYS` | Swap | True rolling 7-day window — zero excuses |
-| 21 | `1:40–1:45` | `spotlight` | `WEAK SPOT` | Swap | Red spotlight flags weakest subject instantly |
-| 22 | `1:45–1:50` | `alert_pulse` | `SMART ALERTS` | Swap | Dynamic neglected-subject & goal alerts |
-| 23 | `1:50–1:55` | `stay_swap_card` | `STAY · BLIND` / `SWAP · RADAR` | Contrast | Fix weak chapters before the exam does |
-| 24 | `1:55–2:00` | `ai_nodes` | `4 AI BOTS` | Swap | Planner, Tutor, Exam Strategist, Diary AI |
-| 25 | `2:00–2:05` | `plan_3day` | `3-DAY PLAN` | Swap | Concrete game plan from your real logs |
-| 26 | `2:05–2:10` | `sm2_cards` | `SM-2 CARDS` | Swap | Spaced repetition timed before you forget |
-| 27 | `2:10–2:15` | `stay_swap_card` | `STAY · REREAD` / `SWAP · RECALL` | Contrast | Passive rereading vs active timed recall |
-| 28 | `2:15–2:20` | `forecast_bars` | `PLAN FUTURE` | Swap | Compare same pace vs adjusting today |
-| 29 | `2:20–2:25` | `career_chips` | `6 PATHWAYS` | Swap | Optional Gemini key + 12-month roadmaps |
-| 30 | `2:25–2:30` | `kanban_fly` | `TO DO · DONE` | Swap | Kanban board drags tasks smoothly to Done |
-| 31 | `2:30–2:35` | `diary_calm` | `STUDY DIARY` | Swap | Two-line daily reflection clears mental noise |
-| 32 | `2:35–2:40` | `stay_swap_card` | `STAY · CHAOS` / `SWAP · CALM` | Contrast | Scattered sticky notes vs calm daily system |
-| 33 | `2:40–2:45` | `heat_rise` | `84 DAYS` | Swap | Focus heatmap lights up real consistency |
-| 34 | `2:45–2:50` | `leagues_climb` | `BRZ → MST` | Swap | Bronze to Master with fair capped XP |
-| 35 | `2:50–2:55` | `hero_shot` | `REAL LEAGUES` | Swap | Zero fake bots — honest student progress |
-| 36 | `2:55–3:00` | `stay_swap_card` | `STAY · ALONE` / `SWAP · ARENA` | Contrast | Isolated cramming vs friendly accountability |
-| 37 | `3:00–3:05` | `tour_guide` | `TAP EXPLAIN` | Swap | Button-by-button interactive tutorial mode |
-| 38 | `3:05–3:10` | `dark_offline` | `DARK · OFFLINE` | Swap | Crisp dark mode, PWA offline-ready storage |
-| 39 | `3:10–3:15` | `stay_swap_final` | `YOUR CHOICE` | Contrast | One small swap tonight beats Monday promises |
-| 40 | `3:15–3:20` | `sprint_cta` | `25 MINUTES` | Swap | Just run one honest 25-minute sprint |
-| 41 | `3:20–3:25` | `url_reveal` | `STUDYSPRINT` | CTA | Visit `studysprint-os.vercel.app` today |
-| 42 | `3:25–3:30` | `outro` | `VISHNU` | Credits | Vishnu Pratap Singh · GitHub · LinkedIn |
+| # | Beat ID | Visual Mode | On-Screen Anchor | Story Moment |
+|---|---|---|---|---|
+| 01 | `01_time_loss` | `time_loss` | `11:47 PM` | "One quick lecture" lie |
+| 02 | `02_reels_drain` | `reels_drain` | `47 MIN GONE` | Pancake recipe & zero Physics |
+| 03 | `03_physics_zero` | `physics_zero` | `PAGE 2` | Newton aging on page two |
+| 04 | `04_three_fails` | `three_fails` | `WRONG TOOLS` | Tools snitching / cheering while scrolling |
+| 05 | `05_hero_reveal` | `hero_shot` | `STUDYSPRINT` | Reveal calm zero-drama workspace |
+| 06 | `06_google_login` | `google_spot` | `ONE TAP` | Live Google login spotlight |
+| 07 | `07_shield_block` | `shield_visual` | `SHIELD ON` | Slam the door on IG/YT/games |
+| 08 | `08_integrity_gauge` | `integrity_gauge` | `INTEGRITY` | Guilt works faster than willpower |
+| 09 | `09_phone_wall` | `phone_wall` | `PHONE LOCKED` | Phone jumping you at midnight |
+| 10 | `10_apk_badge` | `apk_badge` | `3.17 MB APK` | AccessibilityService pulls you back |
+| 11 | `11_study_logger` | `confidence_visual` | `10 SEC LOG` | Brutally honest 1–5 confidence |
+| 12 | `12_ambient_studio` | `ambient_studio` | `FOCUS AUDIO` | Brown noise & rain, zero Spotify ads |
+| 13 | `13_rolling_seven` | `hero_shot` | `LAST 7 DAYS` | No Monday-reset excuses |
+| 14 | `14_spotlight_weak` | `spotlight` | `WEAK SPOT` | Red spotlight on Chemistry 2.3 |
+| 15 | `15_alert_pulse` | `alert_pulse` | `SMART ALERTS` | Gently roasts you before your teacher does |
+| 16 | `16_ai_nodes` | `ai_nodes` | `4 AI BOTS` | Planner, Tutor, Exam, Diary |
+| 17 | `17_sm2_cards` | `sm2_cards` | `SM-2 CARDS` | Ambush right before you forget |
+| 18 | `18_future_forecast` | `forecast_bars` | `PLAN FUTURE` | Same pace vs fixing it before it's ugly |
+| 19 | `19_career_chips` | `career_chips` | `6 PATHWAYS` | Optional Gemini key + 12-mo roadmap |
+| 20 | `20_kanban_fly` | `kanban_fly` | `TO DO · DONE` | Cheaper than therapy, 10× cleaner |
+| 21 | `21_diary_calm` | `diary_calm` | `STUDY DIARY` | Two lines, sleep without nightmares |
+| 22 | `22_heat_rise` | `heat_rise` | `84 DAYS` | Proof you didn't just sit near a textbook |
+| 23 | `23_leagues_climb` | `leagues_climb` | `BRZ → MST` | Zero fake bots loving Calculus |
+| 24 | `24_outro_clean` | `outro` | `STUDYSPRINT` | `studysprint-os.vercel.app` · Vishnu Pratap Singh |
