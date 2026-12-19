@@ -18,6 +18,7 @@ import { MyLearning } from './pages/MyLearning';
 import { Overview } from './pages/Overview';
 import { PlanYourFuture } from './pages/PlanYourFuture';
 import { Settings } from './pages/Settings';
+import { StudyRooms } from './pages/StudyRooms';
 import { StudySessions } from './pages/StudySessions';
 import { getActiveUser, logoutAccount } from './services/auth';
 import { getStorageKeys } from './services/storage';
@@ -299,6 +300,13 @@ export function App() {
           weeklyStandings={weeklyStandings}
           schoolStandings={schoolStandings}
           onNavigate={handleNavigate}
+        />
+      )}
+
+      {activePage === 'rooms' && (
+        <StudyRooms
+          studentName={settings.studentName}
+          subjects={settings.subjects}
         />
       )}
 

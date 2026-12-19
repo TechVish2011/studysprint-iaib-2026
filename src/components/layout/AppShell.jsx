@@ -18,6 +18,7 @@ import {
   Sun,
   Swords,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { formatDuration } from '../../services/calculations';
@@ -39,6 +40,7 @@ const NAV_GROUPS = [
     title: 'Compete',
     items: [
       { id: 'arena', label: 'Competition Arena', shortLabel: 'Arena', icon: Swords },
+      { id: 'rooms', label: 'Study Rooms', shortLabel: 'Rooms', icon: Users },
       { id: 'leaderboards', label: 'Leaderboards', shortLabel: 'Ranks', icon: Trophy },
       { id: 'challenges', label: 'Challenges', shortLabel: 'Quests', icon: Flame },
       { id: 'achievements', label: 'Achievements', shortLabel: 'Badges', icon: Award },

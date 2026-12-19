@@ -29,13 +29,21 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_PER_MIN = 10;
 const RATE_LIMIT_DAILY_MS = 86_400_000;
 const RATE_LIMIT_MAX_PER_DAY = 30;
+const ARENA_MAX_PER_DAY = 5;
 const usageStore = new Map();
 
-function checkRateLimit(clientKey) {
+const ARENA_MODELS = [
+  { id: 'auto', label: 'Fast (Gemini 2.5 Flash)', provider: 'gemini', model: 'gemini-2.5-flash' },
+  { id: 'arena-reasoning', label: 'Deep Reasoning (Arena)', provider: 'arena', model: process.env.ARENA_MODEL_REASONING || 'o3-mini' },
+  { id: 'arena-general', label: 'Pro Tutor (Arena)', provider: 'arena', model: process.env.ARENA_MODEL_GENERAL || 'gpt-4o' },
+];
+
+function checkRateLimit(clientKey, isArena = false) {
   const now = Date.now();
-  const entry = usageStore.get(clientKey) || { minute: [], day: [] };
+  const entry = usageStore.get(clientKey) || { minute: [], day: [], arenaDay: [] };
   entry.minute = entry.minute.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
   entry.day = entry.day.filter((t) => now - t < RATE_LIMIT_DAILY_MS);
+  entry.arenaDay = entry.arenaDay.filter((t) => now - t < RATE_LIMIT_DAILY_MS);
 
   if (entry.minute.length >= RATE_LIMIT_MAX_PER_MIN) {
     return { allowed: false, message: 'Too many AI requests. Please wait a minute and try again.' };
@@ -43,11 +51,19 @@ function checkRateLimit(clientKey) {
   if (entry.day.length >= RATE_LIMIT_MAX_PER_DAY) {
     return { allowed: false, message: 'Daily AI limit reached (30/day). Try again tomorrow.' };
   }
+  if (isArena && entry.arenaDay.length >= ARENA_MAX_PER_DAY) {
+    return { allowed: false, message: 'Daily Arena model limit reached (5/day). Switch to Fast (Gemini Flash).' };
+  }
 
   entry.minute.push(now);
   entry.day.push(now);
+  if (isArena) entry.arenaDay.push(now);
   usageStore.set(clientKey, entry);
-  return { allowed: true, remainingToday: RATE_LIMIT_MAX_PER_DAY - entry.day.length };
+  return {
+    allowed: true,
+    remainingToday: RATE_LIMIT_MAX_PER_DAY - entry.day.length,
+    remainingArenaToday: ARENA_MAX_PER_DAY - entry.arenaDay.length,
+  };
 }
 
 export default async function handler(req, res) {
@@ -56,10 +72,14 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const requestedModelId = String(req.body?.modelId || 'auto');
+  const selectedModel = ARENA_MODELS.find((m) => m.id === requestedModelId) || ARENA_MODELS[0];
+  const isArena = selectedModel.provider === 'arena';
+
   const forwarded = req.headers['x-forwarded-for'];
   const clientIp = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || '')).split(',')[0].trim() || 'unknown';
   const userKey = String(req.body?.profile?.studentName || '').trim().toLowerCase().slice(0, 40) || 'anon';
-  const rate = checkRateLimit(`${clientIp}:${userKey}`);
+  const rate = checkRateLimit(`${clientIp}:${userKey}`, isArena);
   if (!rate.allowed) {
     return res.status(429).json({
       source: 'rate_limit',
@@ -107,6 +127,49 @@ export default async function handler(req, res) {
         'Diagnose the student’s current study balance in 3 short bullet points: 1 strength, 1 risk/gap, and 1 immediate 45-minute next session recommendation.';
     } else {
       userPrompt = `Student question: "${String(question).slice(0, 500)}"\nRespond in 3-5 helpful sentences from your bot persona.`;
+    }
+
+    if (isArena) {
+      const arenaKey = process.env.ARENA_API_KEY;
+      const arenaBase = (process.env.ARENA_BASE_URL || 'https://api.arena.ai/v1').replace(/\/$/, '');
+      if (!arenaKey) {
+        return res.status(200).json({
+          source: 'fallback',
+          reason: 'ARENA_API_KEY not configured on server',
+          error: 'Arena model is not configured yet. Add ARENA_API_KEY in Vercel or switch to Fast (Gemini Flash).',
+        });
+      }
+      const arenaRes = await fetch(`${arenaBase}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${arenaKey}`,
+        },
+        body: JSON.stringify({
+          model: selectedModel.model,
+          messages: [
+            { role: 'system', content: systemContext },
+            { role: 'user', content: userPrompt },
+          ],
+          temperature: 0.4,
+          max_tokens: 360,
+        }),
+      });
+      if (!arenaRes.ok) {
+        return res.status(200).json({ source: 'fallback', reason: `Arena API ${arenaRes.status}` });
+      }
+      const arenaData = await arenaRes.json();
+      const arenaReply = arenaData?.choices?.[0]?.message?.content?.trim() || '';
+      if (!arenaReply) {
+        return res.status(200).json({ source: 'fallback', reason: 'Empty Arena response' });
+      }
+      return res.status(200).json({
+        source: 'arena',
+        model: selectedModel.model,
+        botId: bot.id,
+        reply: arenaReply,
+        remainingArenaToday: rate.remainingArenaToday,
+      });
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
