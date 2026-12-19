@@ -10,7 +10,7 @@ const MAGICK = 'C:\\Users\\Vishnu\\AppData\\Local\\Programs\\ImageMagick\\magick
 const AUD_DIR = path.resolve('scratch-approved-v11/audio');
 const SHOTS_DIR = path.resolve('scratch-assets/shots');
 const MEME_DIR = path.resolve('scratch-memes-v8/memes');
-const V12_DIR = path.resolve('scratch-v12-new-ui');
+const V12_DIR = path.resolve('scratch-v13-latest-ui');
 const OUT_MP4 = path.resolve('output/studysprint-showcase.mp4');
 
 fs.rmSync(V12_DIR, { recursive: true, force: true });
@@ -37,9 +37,9 @@ const SCENES = [
   { id: '03', kind: 'meme_single', tag: '12:34 AM · PAGE 2', headline: 'NEWTON\nWAITING', sub: "BRO, YOU'RE COOKED", img: 'newton.jpg', accent: '#ef4444', emoji: '💀' },
   { id: '04', kind: 'statement', tag: 'WATCH 2 MINUTES', headline: 'FIX TONIGHT', sub: 'LINK AT THE END' },
   { id: '05', kind: 'meme_single', tag: 'NOT LAZY', headline: 'YOUR TOOLS\nCHEER ON', sub: 'TIMER: “GREAT SCROLL!”', img: 'dog.jpg', accent: '#ea580c', flip: true },
-  { id: '06', kind: 'shot', shot: '01_intro_split.png', tag: 'NEW UI · ONE OS', headline: 'STUDYSPRINT' },
+  { id: '06', kind: 'shot', shot: '01_intro_split.png', tag: 'LATEST UI · ONE OS', headline: 'STUDYSPRINT' },
   { id: '07', kind: 'shot_spot', shot: '02_landing_login.png', tag: 'ONE-TAP GOOGLE', headline: 'PRIVATE WORKSPACE', box: 'bottom:7%;right:6%;width:35%;height:10%;border-color:#22c55e' },
-  { id: '08', kind: 'shield_apps', shot: '04_focus_shield.png' },
+  { id: '08', kind: 'shot_spot', shot: '04_focus_shield.png', tag: 'FOCUS SHIELD · ON', headline: 'BLOCKED MID-SPRINT', box: 'top:22%;left:18%;width:64%;height:34%;border-color:#38bdf8' },
   { id: '09', kind: 'shot', shot: '04_focus_shield.png', tag: 'TAB WATCH', headline: 'INTEGRITY SCORE' },
   { id: '10', kind: 'phone', shot: '10_mobile_overview.png', tag: 'ANDROID READY', headline: 'PHONE\nLOCKED', sub: 'NO MIDNIGHT AMBUSH' },
   { id: '11', kind: 'phone', shot: '10_mobile_overview.png', tag: '3.17 MB APK', headline: 'FOCUS\nSHIELD APK', sub: 'ACCESSIBILITY SERVICE' },
@@ -62,19 +62,19 @@ const SCENES = [
 function buildHtml(s, i) {
   const head = `<!doctype html><html><head><meta charset="utf-8"/><style>
     *{box-sizing:border-box;margin:0;padding:0}
-    body{width:1280px;height:720px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#f8fafc;background:#0c0a09;position:relative}
-    .bg{position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,rgba(234,88,12,0.22),transparent 52%),radial-gradient(circle at 82% 78%,rgba(249,115,22,0.14),transparent 52%),#0c0a09}
-    .grid{position:absolute;inset:-48px;background-image:linear-gradient(rgba(251,146,60,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(251,146,60,0.06) 1px,transparent 1px);background-size:52px 52px}
+    body{width:1280px;height:720px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#f8fafc;background:#07111f;position:relative}
+    .bg{position:absolute;inset:0;background:radial-gradient(circle at 18% 20%,rgba(59,130,246,0.28),transparent 52%),radial-gradient(circle at 82% 78%,rgba(6,182,212,0.22),transparent 52%),radial-gradient(circle at 55% 15%,rgba(250,204,21,0.08),transparent 42%),#07111f}
+    .grid{position:absolute;inset:-48px;background-image:linear-gradient(rgba(56,189,248,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.07) 1px,transparent 1px);background-size:52px 52px}
     .stage{position:relative;z-index:2;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:34px 56px}
     .big{font-size:66px;font-weight:900;letter-spacing:-0.04em;line-height:1.03}
-    .chip{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;background:rgba(28,25,23,0.94);border:2px solid #ea580c;color:#fed7aa;box-shadow:0 14px 36px rgba(0,0,0,0.5)}
-    .ui{border-radius:20px;overflow:hidden;border:2px solid rgba(251,146,60,0.35);background:#1c1917;box-shadow:0 34px 86px rgba(0,0,0,0.8)}
+    .chip{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;background:rgba(15,23,42,0.9);border:2px solid #38bdf8;color:#e0f2fe;box-shadow:0 14px 36px rgba(0,0,0,0.45)}
+    .ui{border-radius:20px;overflow:hidden;border:2px solid rgba(56,189,248,0.38);background:#0f172a;box-shadow:0 34px 86px rgba(0,0,0,0.72)}
     .ui img{width:100%;display:block}
-    .sticker{border-radius:28px;overflow:hidden;border:4px solid #fed7aa;box-shadow:0 28px 70px rgba(0,0,0,0.78)}
+    .sticker{border-radius:28px;overflow:hidden;border:4px solid #bae6fd;box-shadow:0 28px 70px rgba(0,0,0,0.72)}
     .sticker img{width:100%;height:100%;object-fit:cover;display:block}
-    .wm{position:absolute;top:20px;right:28px;font-size:12px;font-weight:700;color:rgba(254,215,170,0.72);z-index:15}
-    .idx{position:absolute;bottom:18px;left:28px;font-size:12px;font-weight:800;color:rgba(214,211,209,0.68);z-index:15;letter-spacing:0.14em}
-    .rail{position:absolute;bottom:0;left:0;height:5px;background:linear-gradient(90deg,#ea580c,#f59e0b,#22c55e);z-index:20}
+    .wm{position:absolute;top:20px;right:28px;font-size:12px;font-weight:700;color:rgba(186,230,253,0.75);z-index:15}
+    .idx{position:absolute;bottom:18px;left:28px;font-size:12px;font-weight:800;color:rgba(203,213,225,0.68);z-index:15;letter-spacing:0.14em}
+    .rail{position:absolute;bottom:0;left:0;height:5px;background:linear-gradient(90deg,#3b82f6,#06b6d4,#facc15);z-index:20}
     .tile{width:146px;height:146px;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:14px;letter-spacing:0.08em;border:3px solid rgba(255,255,255,0.35);position:relative;box-shadow:0 22px 54px rgba(0,0,0,0.72)}
     .lx{position:absolute;inset:0;border-radius:25px;background:rgba(127,29,29,0.76);display:flex;align-items:center;justify-content:center;font-size:74px;color:#fecaca}
   </style></head><body><div class="bg"></div><div id="g" class="grid"></div>
@@ -94,7 +94,7 @@ function buildHtml(s, i) {
     anim = `const n=Math.min(5,1+Math.floor(ease(t/3.6)*4));m.textContent='00:0'+n;m.style.transform='scale('+(0.94+0.06*back(t/0.45))+')';`;
   } else if (s.kind === 'statement') {
     body = `<div class="stage" style="flex-direction:column;gap:26px;text-align:center">
-      <div class="chip" style="background:#ea580c;color:#fff">${s.tag}</div>
+      <div class="chip" style="background:#2563eb;color:#fff">${s.tag}</div>
       <div id="m" class="big" style="font-size:82px;white-space:pre-line">${s.headline}</div>
       <div class="chip" style="border-color:#22c55e;color:#86efac;font-size:18px">${s.sub}</div>
     </div>`;
@@ -129,7 +129,7 @@ function buildHtml(s, i) {
     body = `<div class="stage" style="flex-direction:column;gap:20px">
       <div style="display:flex;align-items:center;gap:14px">
         <div class="big" style="font-size:48px">${s.headline}</div>
-        <div class="chip" style="background:#ea580c;color:#fff">${s.tag}</div>
+        <div class="chip" style="background:#2563eb;color:#fff">${s.tag}</div>
       </div>
       <div id="m" class="ui" style="width:980px;position:relative">
         <img src="${im}"/>
@@ -155,7 +155,7 @@ function buildHtml(s, i) {
     const im = dUrl(path.join(SHOTS_DIR, s.shot), 'image/png');
     body = `<div class="stage" style="gap:68px">
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:20px">
-        <div class="chip" style="background:#ea580c;color:#fff">${s.tag}</div>
+        <div class="chip" style="background:#2563eb;color:#fff">${s.tag}</div>
         <div class="big" style="font-size:68px;white-space:pre-line">${s.headline}</div>
         <div class="chip" style="border-color:#22c55e;color:#86efac">${s.sub}</div>
       </div>
@@ -180,13 +180,13 @@ function buildHtml(s, i) {
     body = `<div class="stage" style="flex-direction:column;gap:24px;text-align:center">
       <div style="font-size:74px">⚡</div>
       <div class="big" style="font-size:70px">STUDYSPRINT</div>
-      <div class="chip" style="background:#ea580c;border-color:#fdba74;color:#fff;font-size:24px;padding:15px 36px">studysprint-os.vercel.app</div>
-      <div style="display:flex;gap:28px;align-items:center;padding:18px 32px;border-radius:18px;background:rgba(28,25,23,0.95);border:2px solid rgba(251,146,60,0.45);margin-top:8px">
-        <div style="text-align:left"><div style="font-size:11px;font-weight:800;color:#fdba74;letter-spacing:0.12em">CREATOR</div><div style="font-size:24px;font-weight:900">Vishnu Pratap Singh</div></div>
-        <div style="width:1px;height:42px;background:rgba(214,211,209,0.3)"></div>
+      <div class="chip" style="background:#2563eb;border-color:#7dd3fc;color:#fff;font-size:24px;padding:15px 36px">studysprint-os.vercel.app</div>
+      <div style="display:flex;gap:28px;align-items:center;padding:18px 32px;border-radius:18px;background:rgba(15,23,42,0.92);border:2px solid rgba(56,189,248,0.45);margin-top:8px">
+        <div style="text-align:left"><div style="font-size:11px;font-weight:800;color:#7dd3fc;letter-spacing:0.12em">CREATOR</div><div style="font-size:24px;font-weight:900">Vishnu Pratap Singh</div></div>
+        <div style="width:1px;height:42px;background:rgba(148,163,184,0.35)"></div>
         <div style="text-align:left;font-size:15px;line-height:1.7">
           <div><strong>GitHub:</strong> github.com/TechVish2011</div>
-          <div><strong style="color:#fdba74">LinkedIn:</strong> linkedin.com/in/vishverse7</div>
+          <div><strong style="color:#facc15">LinkedIn:</strong> linkedin.com/in/vishverse7</div>
         </div>
       </div>
     </div>`;
