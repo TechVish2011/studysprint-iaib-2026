@@ -147,23 +147,23 @@ export function LandingPage({ onAuthSuccess }) {
       <ParticleBackground />
 
       <header className="landing-header">
-        <StudySprintLogo size={36} lightText subtitle="Learn. Compete. Improve." />
-        <div className="landing-nav-actions">
+        <div className="landing-header-pill">
+          <StudySprintLogo size={36} lightText={false} subtitle="Learn. Compete. Improve." />
+        </div>
+        <div className="landing-nav-actions landing-header-pill">
           <button
             type="button"
-            className="btn btn-ghost"
-            style={{ color: '#cbd5e1' }}
+            className="btn btn-ghost btn-sm"
             onClick={() => setIntroDone(false)}
           >
             Replay Intro
           </button>
           <button
             type="button"
-            className="btn btn-ghost"
-            style={{ color: '#e2e8f0' }}
+            className="btn btn-ghost btn-sm"
             onClick={() => setShowVideoModal(true)}
           >
-            <PlayCircle size={16} />
+            <PlayCircle size={15} />
             How It Works
           </button>
           <a href="#auth-gate" className="btn btn-primary btn-sm">
@@ -194,15 +194,15 @@ export function LandingPage({ onAuthSuccess }) {
 
             <div className="landing-highlights">
               <span>
-                <CheckCircle2 size={15} color="#facc15" />
+                <CheckCircle2 size={15} color="#2563eb" />
                 7-Day Analytics &amp; Personal Study Diary
               </span>
               <span>
-                <CheckCircle2 size={15} color="#facc15" />
+                <CheckCircle2 size={15} color="#06b6d4" />
                 4 Personalised AI Bots, One Study OS
               </span>
               <span>
-                <CheckCircle2 size={15} color="#facc15" />
+                <CheckCircle2 size={15} color="#eab308" />
                 Real Student Leaderboards. Real Progress.
               </span>
             </div>
@@ -239,7 +239,7 @@ export function LandingPage({ onAuthSuccess }) {
 
             <div className="micro-demo-box">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                <strong style={{ fontSize: 12.5, color: '#f4f4f5', fontFamily: 'var(--font-mono)', letterSpacing: '0.02em' }}>
+                <strong style={{ fontSize: 12, color: '#0f172a', fontFamily: 'var(--font-mono)', letterSpacing: '0.03em' }}>
                   SPRINT PREVIEW // SELECT TRACK
                 </strong>
                 <span className="badge badge-ember-dark">
@@ -258,8 +258,8 @@ export function LandingPage({ onAuthSuccess }) {
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5, color: '#cbd5e1' }}>
-                <span>Daily Sprint: {demoMinutes}m</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#475569' }}>
+                <span>Daily Sprint: <strong style={{ color: '#0f172a' }}>{demoMinutes}m</strong></span>
                 <input
                   type="range"
                   aria-label="Preview sprint minutes"
@@ -270,7 +270,7 @@ export function LandingPage({ onAuthSuccess }) {
                   onChange={(e) => setDemoMinutes(Number(e.target.value))}
                   style={{ flex: 1 }}
                 />
-                <strong>{Math.round((demoMinutes * 7) / 60 * 10) / 10}h / week</strong>
+                <strong style={{ color: '#2563eb' }}>{Math.round((demoMinutes * 7) / 60 * 10) / 10}h / week</strong>
               </div>
             </div>
           </div>
@@ -278,10 +278,10 @@ export function LandingPage({ onAuthSuccess }) {
           <div id="auth-gate" className="landing-auth-card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div>
-                <h2 style={{ fontSize: 20, fontWeight: 700, color: '#fafafa', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }}>
+                <h2 style={{ fontSize: 21, fontWeight: 800, color: '#0f172a', fontFamily: 'var(--font-display)', letterSpacing: '-0.025em' }}>
                   {authTab === 'signup' ? 'Create Student Account' : 'Welcome Back'}
                 </h2>
-                <p style={{ fontSize: 13, color: '#a1a1aa', marginTop: 2 }}>
+                <p style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
                   Sign in required to access your StudySprint workspace.
                 </p>
               </div>
@@ -429,13 +429,13 @@ export function LandingPage({ onAuthSuccess }) {
 
         <section className="landing-footer-strip">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Compass size={15} color="#facc15" />
+            <Compass size={15} color="#2563eb" />
             <span>Created by Vishnu Pratap Singh · StudySprint Learning OS</span>
             <a
               href="https://www.linkedin.com/in/vishverse7"
               target="_blank"
               rel="noreferrer"
-              style={{ color: '#e4e4e7', fontWeight: 600, textDecoration: 'none' }}
+              style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
             >
               LinkedIn
             </a>
@@ -443,7 +443,7 @@ export function LandingPage({ onAuthSuccess }) {
               href="https://github.com/TechVish2011/studysprint-iaib-2026"
               target="_blank"
               rel="noreferrer"
-              style={{ color: '#a1a1aa', fontWeight: 600, textDecoration: 'none' }}
+              style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}
             >
               GitHub
             </a>
