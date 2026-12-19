@@ -56,13 +56,13 @@ async function synthesizeVoice(text, outMp3) {
     return 'elevenlabs';
   }
 
-  // Fallback: closest free natural Indian-English male neural voice
+  // Fallback: natural, warm, conversational male voice at PURE 1.0x speed (never use atempo!)
   execFileSync(
     PYTHON,
-    ['-m', 'edge_tts', '--voice', 'en-IN-PrabhatNeural', '--rate=+32%', '--text', text, '--write-media', outMp3],
+    ['-m', 'edge_tts', '--voice', 'en-US-BrianMultilingualNeural', '--rate=+0%', '--text', text, '--write-media', outMp3],
     { stdio: 'pipe' }
   );
-  return 'edge-tts:en-IN-PrabhatNeural';
+  return 'edge-tts:en-US-BrianMultilingualNeural';
 }
 
 // Visual-first rule: MAX 2–4 words per frame. Let motion + real UI tell the story!
@@ -71,13 +71,13 @@ const SCENES = [
     id: '01_time_loss',
     type: 'time_loss',
     narration:
-      'Every student knows the biggest lie ever told at eleven forty-seven at night: I will just watch one five-minute lecture. Blink twice, and forty-seven minutes are gone to reels, shorts, and group chats, while Physics is still sitting on page two.',
+      'Eleven forty-seven at night. I will just watch one five-minute video. Forty-seven minutes later, Physics is still on page two.',
   },
   {
     id: '02_three_fails',
     type: 'three_fails',
     narration:
-      'Here is the plot twist: you are not lazy. Your tools are just blind. A plain timer politely watches you open Instagram. A static checklist has no clue your confidence is crashing. And sitting at a desk for six hours with zero proof is basically cardio for your chair.',
+      'You are not lazy. Your tools are blind. A timer watches you scroll. A checklist ignores weak confidence. Six hours without proof is just chair cardio.',
   },
   {
     id: '03_hero_reveal',
@@ -87,35 +87,35 @@ const SCENES = [
     tag: 'ONE OS',
     accent: '#6366f1',
     narration:
-      'That is why we built StudySprint — one clean, distraction-free Student Learning OS designed to turn effort into real, measurable proof every single week.',
+      'Meet StudySprint — one clean Student Learning OS built to turn daily effort into real proof.',
   },
   {
     id: '04_google_login',
     type: 'google_spot',
     shot: '02_landing_login.png',
     narration:
-      'Getting in takes five seconds. Sign in straight with your Google account or a private email, pick your academic track, and every single chart, task, and XP milestone stays completely isolated to you.',
+      'Sign in with Google in one tap, pick your track, and keep every chart, task, and XP badge private to you.',
   },
   {
     id: '05_shield_block',
     type: 'shield_visual',
     shot: '04_focus_shield.png',
     narration:
-      'Now stop trusting willpower at midnight. Flip on Focus Shield, choose a preset like Exam Lockdown or Social Detox, and select the exact apps that steal your night. Switch tabs during a sprint, and your live Integrity Score calls you out immediately.',
+      'Flip on Focus Shield. Lock out Instagram, YouTube, and games — and let your Integrity Score catch every tab switch.',
   },
   {
     id: '06_phone_wall',
     type: 'phone_wall',
     mobileShot: '10_mobile_overview.png',
     narration:
-      'Because let us be honest, your laptop is rarely the villain — your phone is. StudySprint runs smoothly on Android as an offline app, and ships with a real downloadable three-megabyte APK powered by Android Accessibility Service to pull you straight back whenever you reflex-open Instagram or YouTube.',
+      'Because your phone is the real villain, StudySprint runs offline on Android with a real downloadable three-megabyte APK that blocks distracting apps mid-sprint.',
   },
   {
     id: '07_study_logger',
     type: 'confidence_visual',
     shot: '05_study_sessions.png',
     narration:
-      'When your sprint ends, logging takes ten seconds: pick the subject, topic, minutes, and an honest one-to-five confidence rating. Pair it with built-in Focus Studio soundscapes like brown noise or soft rain so deep focus actually feels calm.',
+      'Log subject, minutes, and one-to-five confidence in ten seconds, paired with calm Focus Studio brown noise and rain.',
   },
   {
     id: '08_spotlight_weak',
@@ -123,40 +123,40 @@ const SCENES = [
     shot: '03_overview.png',
     label: 'WEAK SPOT',
     narration:
-      'No calendar-week excuses here. StudySprint calculates your true rolling last seven days, tracks your exam countdown, and puts a bright warning spotlight straight on your lowest-confidence subject before mock tests embarrass you.',
+      'StudySprint tracks your true last seven days and spotlights your weakest subject before exam week does.',
   },
   {
     id: '09_ai_nodes',
     type: 'ai_nodes',
     shot: '07_ai_bots.png',
     narration:
-      'Feeling overwhelmed? Four specialized AI study bots read your real sessions, pending tasks, and diary reflections to build a concrete three-day game plan in one click, paired with SM-2 spaced-repetition flashcards that hit right before you forget.',
+      'Four specialized AI bots turn real data into a three-day game plan, plus SM-2 flashcards that hit right before you forget.',
   },
   {
     id: '10_future_forecast',
     type: 'forecast_bars',
     narration:
-      'Inside Plan Your Future, plug in your interests or an optional Gemini API key to extract hidden patterns, compare what happens if you keep your current pace versus adjusting today, and explore personalized twelve-month career roadmaps.',
+      'Inside Plan Your Future, compare staying on pace versus adjusting today, and explore twelve-month career roadmaps.',
   },
   {
     id: '11_kanban_fly',
     type: 'kanban_fly',
     shot: '06_diary_kanban.png',
     narration:
-      'Anxiety loves a messy head. Drag tasks smoothly from To Do to Doing to Done on your Kanban board, and drop a quick two-line reflection in your study diary so tomorrow starts calm instead of frantic.',
+      'Drag tasks cleanly from To Do to Doing to Done, and leave a quick reflection inside your study diary.',
   },
   {
     id: '12_heat_rise',
     type: 'heat_rise',
     shot: '08_analytics.png',
     narration:
-      'Watch eighty-four days light up across your consistency heatmap, and climb honest real-student leaderboards from Bronze to Master with daily-capped XP that rewards steady habits instead of toxic fourteen-hour cramming.',
+      'Light up eighty-four days across your heatmap, and climb honest real-student leagues with fair daily-capped XP.',
   },
   {
     id: '13_outro_clean',
     type: 'outro',
     narration:
-      'Dark mode, offline ready, real Android APK, Google Sign-In, and free to start. You do not need to overhaul your whole life tonight. Just visit studysprint-os.vercel.app, run one twenty-five minute sprint, and watch your week transform. Built by Vishnu Pratap Singh.',
+      'Dark mode, offline ready, real Android APK, and Google login. Visit studysprint-os.vercel.app tonight, run one twenty-five minute sprint, and build proof. Created by Vishnu Pratap Singh.',
   },
 ];
 
