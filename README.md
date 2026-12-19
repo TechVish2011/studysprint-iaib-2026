@@ -20,7 +20,18 @@ StudySprint is a browser-first, offline-capable Student Learning OS combining ro
 | **My Learning (`MyLearning`)** | **4 Personalized AI Bots** (Planner, Concept Tutor, Exam Strategist, Diary & Habit) with 1-click `+ Add to Tasks` & `Start 25m Sprint` actions, plus **SM-2 Spaced Repetition Flashcards**. |
 | **Analytics (`Analytics`)** | 7-day & 14-day trends, subject time & confidence charts, **12-Week Focus Heatmap**, **5-Axis Learning DNA Radar**, Recovery Mode, and What-If Simulator. |
 | **Competition Arena & Leaderboards** | Fair daily-capped XP scoring, Bronze → Master league progression, weekly challenges, achievement badges, and real registered student standings (zero fake demo profiles). |
-| **Interactive Tutorial & Explain Mode** | Step-by-step guided tour, narrated live walkthrough (`public/studysprint-tutorial.mp4`), and **Explain Any Button (`?`)** hover mode. |
+| **Plan Your Future (`PlanYourFuture`)** | AI Student Insights & 4–8 week trajectory forecasts (Gemini 2.5 Flash API key + transparent local fallback), ranked career pathways with 12-month roadmaps, and AI Career Mentor. |
+| **Interactive Tutorial & Explain Mode** | Step-by-step guided tour, narrated live walkthrough (`public/studysprint-tutorial.mp4`), and tap/hover **Explain Any Button (`?`)** stepper mode. |
+
+---
+
+## Direct Android APK & Media Suite
+
+- **Direct Android APK Download:** [`public/downloads/StudySprint-FocusShield.apk`](public/downloads/StudySprint-FocusShield.apk) (`3.17 MB`, compiled via GitHub Actions with `AccessibilityService` app blocking for Instagram, YouTube, WhatsApp & games).
+- **Flagship 2m 48s Student Hook Video:** [`output/studysprint-showcase.mp4`](output/studysprint-showcase.mp4) (`167.95s`, real screenshots, 0.00ms A/V drift, ambient music + narration).
+- **Focus Shield & Android App Ad:** [`output/studysprint-focus-ad.mp4`](output/studysprint-focus-ad.mp4) (`29.52s`, real Focus Shield + Android mobile captures).
+- **Learning OS Demo Ad:** [`output/studysprint-learning-os-demo.mp4`](output/studysprint-learning-os-demo.mp4) (`34.29s`, real Dashboard/AI Bots/Analytics/Leagues captures).
+- **Narrated Live Walkthrough:** [`public/studysprint-tutorial.mp4`](public/studysprint-tutorial.mp4) (`36.79s`).
 
 ---
 

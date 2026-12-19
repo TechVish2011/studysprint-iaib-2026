@@ -69,6 +69,7 @@ function inferButtonExplanation(el) {
   if (lower.includes('study sessions')) return 'Opens the Study Session Logger, Focus Shield App Blocker, Focus Timer, and History.';
   if (lower.includes('diary')) return 'Opens your Personal Study Diary and List/Kanban Task Manager.';
   if (lower.includes('analytics')) return 'Shows 7d/14d charts, 12-week Focus Heatmap, Learning DNA, and streaks.';
+  if (lower.includes('plan your future') || lower.includes('future')) return 'Opens Career Guidance, AI Student Insights, Forecasts, and 12-month roadmaps.';
   if (lower.includes('competition')) return 'Displays Ranked Leagues, School Teams, and Fair XP Scoring rules.';
   if (lower.includes('leaderboard')) return 'Shows real-account Weekly & All-Time rankings and podium.';
   if (lower.includes('challenge')) return 'Tracks rolling 7-day challenges computed from your real sessions.';

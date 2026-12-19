@@ -12,6 +12,7 @@ import {
   Moon,
   NotebookPen,
   PlayCircle,
+  Rocket,
   Search,
   Settings,
   Sun,
@@ -31,6 +32,7 @@ const NAV_GROUPS = [
       { id: 'sessions', label: 'Study Sessions', shortLabel: 'Sessions', icon: NotebookPen },
       { id: 'diary', label: 'Diary & Tasks', shortLabel: 'Diary', icon: BookHeart },
       { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', icon: BarChart3 },
+      { id: 'future', label: 'Plan Your Future', shortLabel: 'Future', icon: Rocket },
     ],
   },
   {

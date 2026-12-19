@@ -86,7 +86,7 @@ test.describe('StudySprint Full Platform Verification', () => {
     await expect(page.getByText('Solved 20 problems with strong focus.')).toBeVisible();
 
     // 5b. My Learning -> Flashcards SM-2 review
-    await page.locator('.sidebar').getByRole('button', { name: 'My Learning', exact: true }).click();
+    await page.locator('.sidebar').getByRole('button', { name: /^My Learning/i }).click();
     await page.locator('#fc-front').fill('What is Newton second law?');
     await page.locator('#fc-back').fill('F = m * a');
     await page.getByRole('button', { name: 'Add Card' }).click();

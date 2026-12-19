@@ -16,9 +16,11 @@ import { LandingPage } from './pages/LandingPage';
 import { Leaderboards } from './pages/Leaderboards';
 import { MyLearning } from './pages/MyLearning';
 import { Overview } from './pages/Overview';
+import { PlanYourFuture } from './pages/PlanYourFuture';
 import { Settings } from './pages/Settings';
 import { StudySessions } from './pages/StudySessions';
 import { getActiveUser, logoutAccount } from './services/auth';
+import { getStorageKeys } from './services/storage';
 import { getTodayISO } from './utils/dates';
 
 export function App() {
@@ -278,6 +280,19 @@ export function App() {
         />
       )}
 
+      {activePage === 'future' && (
+        <PlanYourFuture
+          settings={settings}
+          sessions={sessions}
+          weeklyProgress={weeklyProgress}
+          subjectBreakdown={subjectBreakdown}
+          weakestSubject={weakestSubject}
+          tasks={tasks}
+          diaryEntries={diaryEntries}
+          onStartSprint={() => handleNavigate('sessions')}
+        />
+      )}
+
       {activePage === 'arena' && (
         <CompetitionArena
           sprintScores={sprintScores}
@@ -336,18 +351,19 @@ export function App() {
             }
             const uid = activeUser?.id;
             if (!uid) return false;
-            window.localStorage.setItem(`studysprint_sessions_v2_${uid}`, JSON.stringify(payload.sessions));
+            const keys = getStorageKeys(uid);
+            window.localStorage.setItem(keys.sessionsKey, JSON.stringify(payload.sessions));
             if (payload.settings) {
-              window.localStorage.setItem(`studysprint_settings_v2_${uid}`, JSON.stringify(payload.settings));
+              window.localStorage.setItem(keys.settingsKey, JSON.stringify(payload.settings));
             }
             if (Array.isArray(payload.tasks)) {
-              window.localStorage.setItem(`studysprint_tasks_v2_${uid}`, JSON.stringify(payload.tasks));
+              window.localStorage.setItem(keys.tasksKey, JSON.stringify(payload.tasks));
             }
             if (Array.isArray(payload.diaryEntries)) {
-              window.localStorage.setItem(`studysprint_diary_v2_${uid}`, JSON.stringify(payload.diaryEntries));
+              window.localStorage.setItem(keys.diaryKey, JSON.stringify(payload.diaryEntries));
             }
             if (Array.isArray(payload.flashcards)) {
-              window.localStorage.setItem(`studysprint_flashcards_v2_${uid}`, JSON.stringify(payload.flashcards));
+              window.localStorage.setItem(`studysprint_flashcards_${uid}`, JSON.stringify(payload.flashcards));
             }
             window.location.reload();
             return true;

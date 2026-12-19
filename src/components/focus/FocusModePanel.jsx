@@ -70,21 +70,12 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [distractionBreaks, setDistractionBreaks] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [apkAvailable, setApkAvailable] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
 
   const panelRef = useRef(null);
 
   useEffect(() => {
-    fetch('./downloads/StudySprint-FocusShield.apk', { method: 'HEAD' })
-      .then((res) => {
-        if (res.ok && !res.headers.get('content-type')?.includes('text/html')) {
-          setApkAvailable(true);
-        }
-      })
-      .catch(() => {});
-
     const onBeforeInstall = (e) => {
       e.preventDefault();
       setInstallPrompt(e);
@@ -337,7 +328,7 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
             type="text"
             className="input"
             disabled={shieldActive}
-            placeholder="Add custom app package or site (e.g. tiktok.com)"
+            placeholder="Add app or site (e.g., tiktok.com)"
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
           />
@@ -447,9 +438,7 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
           <div>
             <div style={{ fontWeight: 700, fontSize: 14 }}>StudySprint Android App (System App Blocker)</div>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              {apkAvailable
-                ? 'Signed Android APK ready with AccessibilityService app blocking.'
-                : 'Install as offline Android PWA now, or build the native AccessibilityService APK via android-app/ + GitHub Actions.'}
+              Direct Android APK download with native AccessibilityService blocking for YouTube, Instagram &amp; games — plus offline PWA install.
             </div>
           </div>
         </div>
@@ -465,27 +454,15 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
             Android Blocker Permission
           </button>
 
-          {apkAvailable ? (
-            <a
-              href="./downloads/StudySprint-FocusShield.apk"
-              download="StudySprint-FocusShield.apk"
-              className="btn btn-primary btn-sm"
-            >
-              <Download size={14} />
-              Download APK
-            </a>
-          ) : (
-            <a
-              href="https://github.com/TechVish2011/studysprint-iaib-2026/actions/workflows/build-apk.yml"
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-primary btn-sm"
-              title="Build & download StudySprint-FocusShield.apk via GitHub Actions (android-app/)"
-            >
-              <Download size={14} />
-              Get Android APK
-            </a>
-          )}
+          <a
+            href="./downloads/StudySprint-FocusShield.apk"
+            download="StudySprint-FocusShield.apk"
+            className="btn btn-primary btn-sm"
+            title="Download StudySprint-FocusShield.apk for Android"
+          >
+            <Download size={14} />
+            Download APK
+          </a>
         </div>
       </div>
     </div>

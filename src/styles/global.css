@@ -1600,6 +1600,17 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.kanban-col .badge,
+.kanban-col .tag,
+.kanban-col .preset-chip {
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  text-align: left;
 }
 
 @media (max-width: 1024px) {
@@ -2035,6 +2046,55 @@ button {
 .rank-badge,
 .progress-percent {
   font-variant-numeric: tabular-nums;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+.pill-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.pill-btn.active {
+  background: rgba(79, 70, 229, 0.12);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+[data-theme='dark'] .pill-btn.active {
+  background: rgba(99, 102, 241, 0.22);
+  border-color: #818cf8;
+  color: #e0e7ff;
+}
+
+.pill-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
 }
 
 .btn,
