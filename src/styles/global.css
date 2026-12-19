@@ -1242,6 +1242,14 @@ button {
   }
 }
 
+[data-explain-highlight="true"] {
+  outline: 3px solid #6366f1 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.25) !important;
+  position: relative;
+  z-index: 5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1991,6 +1999,14 @@ button {
   }
 }
 
+[data-explain-highlight="true"] {
+  outline: 3px solid #6366f1 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.25) !important;
+  position: relative;
+  z-index: 5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .intro-brand-reveal {
     animation: none;
@@ -2079,6 +2095,14 @@ button {
   .main-content {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
+}
+
+[data-explain-highlight="true"] {
+  outline: 3px solid #6366f1 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.25) !important;
+  position: relative;
+  z-index: 5;
 }
 
 @media (prefers-reduced-motion: reduce) {

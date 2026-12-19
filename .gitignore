@@ -29,6 +29,7 @@ playwright/.cache/
 
 # Local tooling / deploy metadata
 graphify-out/
+scratch-*/
 .vercel/
 
 .vercel

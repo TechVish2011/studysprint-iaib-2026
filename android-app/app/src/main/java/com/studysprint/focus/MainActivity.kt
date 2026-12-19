@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     }
     webView.webViewClient = WebViewClient()
     webView.addJavascriptInterface(FocusBridge(this), "StudySprintAndroid")
-    webView.loadUrl("https://studysprint-sand.vercel.app/?skipIntro=1")
+    webView.loadUrl("https://studysprint-os.vercel.app/?skipIntro=1")
 
     intent.getStringExtra("blocked_app")?.let { blocked ->
       Toast.makeText(this, "Focus Shield blocked $blocked — stay locked in!", Toast.LENGTH_SHORT).show()

@@ -54,7 +54,7 @@ const AD_SCENES = [
     bg: 'radial-gradient(circle at 50% 50%, #4338ca 0%, #020617 75%)',
     badge: 'FREE · NO LOGIN NOISE · ANDROID READY',
     headline: 'Lock In Tonight. Outwork Yesterday.',
-    sub: 'studysprint-sand.vercel.app · Install on Android & Web',
+    sub: 'studysprint-os.vercel.app · Install on Android & Web',
     pill: 'START YOUR FIRST SPRINT',
     pillColor: '#f59e0b',
   },

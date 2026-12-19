@@ -4,7 +4,7 @@
 
 StudySprint is a browser-first, offline-capable Student Learning OS combining rolling 7-day study analytics, Focus Shield distraction blocking, SM-2 spaced-repetition flashcards, a personal Study Diary & Kanban Task Manager, 4 personalized AI Study Bots, and real-user competitive leagues.
 
-**Live Production App:** https://studysprint-sand.vercel.app
+**Live Production App:** https://studysprint-os.vercel.app
 
 ---
 

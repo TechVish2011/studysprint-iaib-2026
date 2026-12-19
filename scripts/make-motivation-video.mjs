@@ -185,7 +185,7 @@ async function main() {
       window.setScene(
         'YOUR MOVE',
         'Learn. Compete. Improve.',
-        'Start your first StudySprint at studysprint-sand.vercel.app',
+        'Start your first StudySprint at studysprint-os.vercel.app',
         []
       );
     });

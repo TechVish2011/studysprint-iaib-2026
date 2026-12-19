@@ -6,6 +6,7 @@ import {
   Bot,
   CheckCircle2,
   Compass,
+  Download,
   Lock,
   NotebookPen,
   PlayCircle,
@@ -206,6 +207,16 @@ export function LandingPage({ onAuthSuccess }) {
                 <PlayCircle size={16} />
                 Watch How-To-Use Video
               </button>
+              <a
+                href="https://github.com/TechVish2011/studysprint-iaib-2026/actions/workflows/build-apk.yml"
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-primary"
+                title="Download or build the native Android Focus Shield APK"
+              >
+                <Download size={16} />
+                Download Android App
+              </a>
             </div>
 
             <div className="panic-to-proof" aria-label="StudySprint transformation flow">

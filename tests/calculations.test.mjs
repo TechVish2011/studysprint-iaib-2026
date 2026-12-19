@@ -4,6 +4,7 @@ import {
   addDaysISO,
   daysBetweenISO,
   getLastSevenDaysWindow,
+  getTodayISO,
   parseLocalDate,
 } from '../src/utils/dates.js';
 import { validateSessionInput } from '../src/utils/validation.js';
@@ -20,16 +21,17 @@ import { generateRecoveryPlan, runWhatIfSimulation } from '../src/services/intel
 import { createFlashcard, getDueFlashcards, reviewFlashcard } from '../src/services/flashcards.js';
 
 test('SM-2 flashcards schedule next due dates correctly', () => {
-  const ref = '2026-12-17';
+  const ref = getTodayISO();
+  const nextDay = addDaysISO(ref, 1);
   const card = createFlashcard({ subject: 'Physics', front: 'F = ?', back: 'm * a' });
   assert.equal(getDueFlashcards([card], ref).length, 1);
 
   const reviewedGood = reviewFlashcard(card, 3, ref);
   assert.equal(reviewedGood.intervalDays, 1);
-  assert.equal(reviewedGood.dueDate, '2026-12-18');
+  assert.equal(reviewedGood.dueDate, nextDay);
   assert.equal(getDueFlashcards([reviewedGood], ref).length, 0);
 
-  const reviewedAgain = reviewFlashcard(reviewedGood, 1, '2026-12-18');
+  const reviewedAgain = reviewFlashcard(reviewedGood, 1, nextDay);
   assert.equal(reviewedAgain.repetitions, 0);
   assert.equal(reviewedAgain.intervalDays, 1);
 });

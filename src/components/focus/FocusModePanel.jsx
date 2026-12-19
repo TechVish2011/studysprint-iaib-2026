@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   Download,
   Flame,
@@ -476,22 +475,16 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
               Download APK
             </a>
           ) : (
-            <span
-              className="badge"
-              title="Compile android-app/ in Android Studio or GitHub Actions to publish public/downloads/StudySprint-FocusShield.apk"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 10px',
-                fontSize: 12,
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-subtle)',
-              }}
+            <a
+              href="https://github.com/TechVish2011/studysprint-iaib-2026/actions/workflows/build-apk.yml"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-primary btn-sm"
+              title="Build & download StudySprint-FocusShield.apk via GitHub Actions (android-app/)"
             >
-              <AlertTriangle size={13} color="var(--amber)" />
-              APK source ready in android-app/
-            </span>
+              <Download size={14} />
+              Get Android APK
+            </a>
           )}
         </div>
       </div>
