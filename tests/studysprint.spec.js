@@ -39,7 +39,7 @@ test.describe('StudySprint Full Platform Verification', () => {
 
     // 1. Strict Login Gate on Landing Page + Micro-Demo
     await expect(
-      page.getByRole('heading', { name: /Study Smarter\. Track Progress\. Dominate Academics\./i })
+      page.getByRole('heading', { name: /Study Smarter\. Track Proof\. Dominate Exams\./i })
     ).toBeVisible();
     await expect(page.getByTestId('kpi-weekly-total')).toHaveCount(0);
 
@@ -50,6 +50,7 @@ test.describe('StudySprint Full Platform Verification', () => {
     await page.getByRole('button', { name: 'Create Account & Personalize' }).click();
 
     await expect(page.getByRole('heading', { name: 'Personalize Your Study Profile' })).toBeVisible();
+    await expect(page.locator('#onb-track')).toContainText('Class 6–8 (Middle School)');
     await page.locator('#onb-school').fill('National Public School');
     await page.getByRole('button', { name: /Save Profile/i }).click();
 
@@ -182,7 +183,7 @@ test.describe('StudySprint Full Platform Verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator('.sidebar').getByRole('button', { name: 'Sign Out' }).click();
     await expect(
-      page.getByRole('heading', { name: /Study Smarter\. Track Progress\. Dominate Academics\./i })
+      page.getByRole('heading', { name: /Study Smarter\. Track Proof\. Dominate Exams\./i })
     ).toBeVisible();
 
     expect(consoleErrors).toEqual([]);

@@ -9,6 +9,12 @@ export const ACADEMIC_TRACKS = [
     defaultGoalHours: 14,
   },
   {
+    id: 'school-middle',
+    label: 'Class 6–8 (Middle School)',
+    subjects: ['Mathematics', 'Science', 'English', 'Social Science', 'Hindi', 'Sanskrit', 'Computer Science', 'Other'],
+    defaultGoalHours: 10,
+  },
+  {
     id: 'school-senior',
     label: 'Class 11–12 (Senior Secondary)',
     subjects: ['Physics', 'Chemistry', 'Mathematics', 'Biology', 'Computer Science', 'English', 'Other'],

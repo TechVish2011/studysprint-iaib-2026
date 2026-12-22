@@ -1888,6 +1888,78 @@ button {
   box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
 }
 
+.subject-plan {
+  margin-bottom: 18px;
+}
+
+.subject-plan-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.subject-plan-heading h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.subject-plan-heading p {
+  margin: 3px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.subject-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.subject-plan-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.subject-plan-item:hover,
+.subject-plan-item.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.subject-plan-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subject-plan-count {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.subject-plan-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .kanban-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1928,6 +2000,10 @@ button {
 @media (max-width: 540px) {
   .clips-grid {
     grid-template-columns: 1fr;
+  }
+
+  .subject-plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
