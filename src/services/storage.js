@@ -20,13 +20,20 @@ export const DEFAULT_SUBJECTS = [
   'Other',
 ];
 
+export const PREFERRED_TIMES = ['morning', 'afternoon', 'evening', 'night'];
+export const STUDY_GOALS = ['exams', 'consistency', 'catchup', 'deep'];
+
 export const DEFAULT_SETTINGS = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   studentName: 'Student',
   schoolName: '',
   academicTrack: 'Class 9–10 (Boards)',
   onboardingCompleted: false,
   weeklyGoalHours: 14,
+  dailyStudyMinutes: 90,
+  preferredTime: 'evening',
+  studyGoal: 'exams',
+  weakSubjects: [],
   subjects: [...DEFAULT_SUBJECTS],
   examCountdown: {
     title: '',
@@ -104,14 +111,14 @@ export function loadSettings(userId) {
     const raw = window.localStorage.getItem(settingsKey);
     if (raw === null || raw === '') {
       return {
-        settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] },
+        settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS], weakSubjects: [] },
         recoveredFromCorruption: false,
       };
     }
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {
-        settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] },
+        settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS], weakSubjects: [] },
         recoveredFromCorruption: true,
       };
     }
@@ -129,6 +136,33 @@ export function loadSettings(userId) {
       parsed.subjects.filter((s) => typeof s === 'string' && s.trim().length > 0).length > 0
         ? Array.from(new Set(parsed.subjects.map((s) => s.trim()).filter(Boolean)))
         : [...DEFAULT_SUBJECTS];
+
+    const weakSubjects = Array.isArray(parsed.weakSubjects)
+      ? Array.from(
+          new Set(
+            parsed.weakSubjects
+              .filter((s) => typeof s === 'string' && s.trim().length > 0)
+              .map((s) => s.trim())
+              .filter((s) => subjects.includes(s))
+          )
+        )
+      : [];
+
+    const dailyStudyMinutes =
+      typeof parsed.dailyStudyMinutes === 'number' &&
+      Number.isFinite(parsed.dailyStudyMinutes) &&
+      parsed.dailyStudyMinutes >= 20 &&
+      parsed.dailyStudyMinutes <= 480
+        ? Math.round(parsed.dailyStudyMinutes)
+        : Math.max(30, Math.min(240, Math.round((goal * 60) / 7 / 15) * 15));
+
+    const preferredTime = PREFERRED_TIMES.includes(parsed.preferredTime)
+      ? parsed.preferredTime
+      : DEFAULT_SETTINGS.preferredTime;
+
+    const studyGoal = STUDY_GOALS.includes(parsed.studyGoal)
+      ? parsed.studyGoal
+      : DEFAULT_SETTINGS.studyGoal;
 
     const examTitle =
       parsed.examCountdown && typeof parsed.examCountdown.title === 'string'
@@ -156,12 +190,16 @@ export function loadSettings(userId) {
 
     return {
       settings: {
-        schemaVersion: 3,
+        schemaVersion: 4,
         studentName,
         schoolName,
         academicTrack,
         onboardingCompleted: Boolean(parsed.onboardingCompleted),
         weeklyGoalHours: goal,
+        dailyStudyMinutes,
+        preferredTime,
+        studyGoal,
+        weakSubjects,
         subjects,
         examCountdown: {
           title: examTitle,
@@ -172,7 +210,7 @@ export function loadSettings(userId) {
     };
   } catch {
     return {
-      settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS] },
+      settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SUBJECTS], weakSubjects: [] },
       recoveredFromCorruption: true,
     };
   }

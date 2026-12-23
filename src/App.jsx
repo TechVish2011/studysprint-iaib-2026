@@ -21,6 +21,7 @@ import { Settings } from './pages/Settings';
 import { StudyRooms } from './pages/StudyRooms';
 import { StudySessions } from './pages/StudySessions';
 import { getActiveUser, logoutAccount } from './services/auth';
+import { generateStarterTasks } from './services/dailyPlan';
 import { getStorageKeys } from './services/storage';
 import { getTodayISO } from './utils/dates';
 
@@ -67,6 +68,7 @@ export function App() {
     alerts,
     weekOverWeek,
     streaks,
+    todayPlan,
     recoveryPlan,
     challenges,
     achievements,
@@ -198,6 +200,8 @@ export function App() {
           settings={settings}
           diaryEntries={diaryEntries}
           tasks={tasks}
+          flashcards={flashcards}
+          todayPlan={todayPlan}
           weeklyProgress={weeklyProgress}
           subjectBreakdown={subjectBreakdown}
           weakestSubject={weakestSubject}
@@ -217,6 +221,7 @@ export function App() {
           onOpenOnboarding={() => setOnboardingOpen(true)}
           onOpenGuide={() => setGuideOpen(true)}
           onQuickAddTask={(taskObj) => addTask({ ...taskObj, dueDate: getTodayISO() })}
+          onAutoLogSession={addSession}
         />
       )}
 
@@ -409,7 +414,12 @@ export function App() {
       <AuthModal
         isOpen={onboardingOpen}
         currentSettings={settings}
-        onCompleteOnboarding={(profilePatch) => updateProfile(profilePatch)}
+        onCompleteOnboarding={(profilePatch) => {
+          updateProfile(profilePatch);
+          if (tasks.length === 0) {
+            generateStarterTasks(profilePatch, getTodayISO()).forEach((starter) => addTask(starter));
+          }
+        }}
         onClose={() => setOnboardingOpen(false)}
       />
 

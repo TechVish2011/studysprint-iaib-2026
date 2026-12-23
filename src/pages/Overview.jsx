@@ -21,6 +21,7 @@ import { LearningDNACard } from '../components/charts/LearningDNACard';
 import { SubjectDistributionChart } from '../components/charts/SubjectDistributionChart';
 import { ConfidenceBadge } from '../components/common/ConfidenceBadge';
 import { EmptyState } from '../components/common/EmptyState';
+import { TodayPlanCard } from '../components/common/TodayPlanCard';
 import { formatDuration } from '../services/calculations';
 import { daysBetweenISO, formatDisplayDate, getTodayISO } from '../utils/dates';
 
@@ -29,6 +30,8 @@ export function Overview({
   settings,
   diaryEntries,
   tasks,
+  flashcards = [],
+  todayPlan = null,
   weeklyProgress,
   subjectBreakdown,
   weakestSubject,
@@ -48,6 +51,7 @@ export function Overview({
   onOpenOnboarding,
   onOpenGuide,
   onQuickAddTask,
+  onAutoLogSession,
 }) {
   const recentSessions = sessions.slice(0, 5);
   const todayISO = getTodayISO();
@@ -205,6 +209,13 @@ export function Overview({
         </div>
       </div>
 
+      <TodayPlanCard
+        todayPlan={todayPlan}
+        onStartFlashcards={() => onNavigate('learning')}
+        onAutoLogSession={onAutoLogSession}
+        onOpenOnboarding={onOpenOnboarding}
+      />
+
       <SmartAlertsPanel alerts={alerts} onAction={onLogSubject} />
 
       <AICoachCard
@@ -216,6 +227,7 @@ export function Overview({
         recoveryPlan={recoveryPlan}
         tasks={tasks}
         diaryEntries={diaryEntries}
+        flashcards={flashcards}
         onQuickAddTask={onQuickAddTask}
         onQuickStartSprint={onLogSubject}
       />

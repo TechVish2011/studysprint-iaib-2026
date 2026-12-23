@@ -19,6 +19,7 @@ import { evaluateWeeklyChallenges } from '../src/services/challenges.js';
 import { evaluateAchievements } from '../src/services/achievements.js';
 import { generateRecoveryPlan, runWhatIfSimulation } from '../src/services/intelligence.js';
 import { createFlashcard, getDueFlashcards, reviewFlashcard } from '../src/services/flashcards.js';
+import { buildTodayPlan, generateStarterTasks } from '../src/services/dailyPlan.js';
 
 test('SM-2 flashcards schedule next due dates correctly', () => {
   const ref = getTodayISO();
@@ -171,4 +172,50 @@ test('challenges, achievements, recovery plan, and what-if simulator reflect sto
   });
   assert.equal(sim.projectedTotalMinutes, 600);
   assert.equal(sim.willMeetGoal, true);
+});
+
+test('buildTodayPlan prioritizes due flashcards, high-priority tasks, and weak subjects', () => {
+  const ref = getTodayISO();
+  const plan = buildTodayPlan({
+    settings: {
+      subjects: ['Physics', 'Chemistry', 'Mathematics', 'Other'],
+      weakSubjects: ['Physics'],
+      dailyStudyMinutes: 90,
+      preferredTime: 'morning',
+      studyGoal: 'exams',
+      examCountdown: { title: 'JEE Main', date: addDaysISO(ref, 14) },
+    },
+    sessions: [],
+    tasks: [
+      { id: 't1', title: 'Organic reactions drill', subject: 'Chemistry', priority: 'High', completed: false },
+    ],
+    flashcards: [
+      { id: 'f1', subject: 'Physics', front: 'v = ?', back: 'u + at', dueDate: ref },
+    ],
+    weakestSubject: { hasData: false },
+    alerts: [],
+    referenceISO: ref,
+  });
+
+  assert.equal(plan.dueFlashcardsCount, 1);
+  assert.equal(plan.blocks.length, 3);
+  assert.equal(plan.blocks[0].type, 'flashcards');
+  assert.equal(plan.blocks[1].subject, 'Chemistry');
+  assert.equal(plan.blocks[2].subject, 'Physics');
+  assert.match(plan.timeWindowLabel, /Morning/);
+});
+
+test('generateStarterTasks returns 3 tailored tasks based on weak subjects', () => {
+  const ref = getTodayISO();
+  const tasks = generateStarterTasks(
+    {
+      subjects: ['Mathematics', 'Science', 'English'],
+      weakSubjects: ['Mathematics', 'Science'],
+      studyGoal: 'catchup',
+    },
+    ref
+  );
+  assert.equal(tasks.length, 3);
+  assert.equal(tasks[0].subject, 'Mathematics');
+  assert.equal(tasks[0].priority, 'High');
 });

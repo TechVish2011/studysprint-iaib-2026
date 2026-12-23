@@ -11,6 +11,7 @@ export function AICoachCard({
   recoveryPlan,
   tasks = [],
   diaryEntries = [],
+  flashcards = [],
   onQuickAddTask = null,
   onQuickStartSprint = null,
 }) {
@@ -34,6 +35,7 @@ export function AICoachCard({
       recoveryPlan,
       tasks,
       diaryEntries,
+      flashcards,
       question: customQuestion,
     });
     setResponse(result);
@@ -48,6 +50,13 @@ export function AICoachCard({
     runAction('chat', q);
   };
 
+  const badgeLabel =
+    response?.source === 'gemini'
+      ? 'Live Gemini AI'
+      : response?.source === 'arena'
+        ? 'Live Arena AI'
+        : 'Offline Smart Engine';
+
   return (
     <div className="card">
       <div className="card-header">
@@ -60,11 +69,7 @@ export function AICoachCard({
             {activeBot.role}: {activeBot.description}
           </p>
         </div>
-        {response && (
-          <span className="badge badge-accent">
-            {response.source === 'gemini' ? 'Live Gemini AI' : 'Smart Study Engine'}
-          </span>
-        )}
+        {response && <span className="badge badge-accent">{badgeLabel}</span>}
       </div>
 
       <div className="preset-row" style={{ marginBottom: 12 }} role="tablist" aria-label="Select AI Bot">
@@ -111,7 +116,7 @@ export function AICoachCard({
           type="text"
           className="input"
           aria-label={`Ask ${activeBot.name}`}
-          placeholder={`Ask ${activeBot.name} about your tasks, diary, or ${weakestSubject?.hasData ? weakestSubject.subject : 'studies'}...`}
+          placeholder={`Ask ${activeBot.name} about your flashcards, schedule, or ${weakestSubject?.hasData ? weakestSubject.subject : settings.weakSubjects?.[0] || 'studies'}...`}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
@@ -138,6 +143,11 @@ export function AICoachCard({
           }}
         >
           {response.reply}
+          {response.source === 'local-engine' && response.reason && (
+            <div style={{ marginTop: 8, fontSize: 11.5, color: 'var(--text-muted)' }}>
+              Running local smart engine ({response.reason}). Add <code>GEMINI_API_KEY</code> in Vercel for live AI replies.
+            </div>
+          )}
           {(onQuickAddTask || onQuickStartSprint) && (
             <div className="header-actions" style={{ marginTop: 10 }}>
               {onQuickAddTask && (
@@ -146,8 +156,8 @@ export function AICoachCard({
                   className="btn btn-secondary btn-sm"
                   onClick={() =>
                     onQuickAddTask({
-                      title: `Revise ${weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Core Subject'}`,
-                      subject: weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || 'Mathematics',
+                      title: `Revise ${weakestSubject?.hasData ? weakestSubject.subject : settings.weakSubjects?.[0] || settings.subjects[0] || 'Core Subject'}`,
+                      subject: weakestSubject?.hasData ? weakestSubject.subject : settings.weakSubjects?.[0] || settings.subjects[0] || 'Mathematics',
                       priority: 'High',
                     })
                   }
@@ -161,7 +171,7 @@ export function AICoachCard({
                   className="btn btn-primary btn-sm"
                   onClick={() =>
                     onQuickStartSprint(
-                      weakestSubject?.hasData ? weakestSubject.subject : settings.subjects[0] || ''
+                      weakestSubject?.hasData ? weakestSubject.subject : settings.weakSubjects?.[0] || settings.subjects[0] || ''
                     )
                   }
                 >

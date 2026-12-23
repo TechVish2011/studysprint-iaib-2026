@@ -104,6 +104,7 @@ export function MyLearning({
         recoveryPlan={recoveryPlan}
         tasks={tasks}
         diaryEntries={diaryEntries}
+        flashcards={flashcards}
         onQuickAddTask={onQuickAddTask}
         onQuickStartSprint={onLogSubject}
       />

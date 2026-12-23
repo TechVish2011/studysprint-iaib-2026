@@ -11,6 +11,7 @@ import {
   sortSessionsNewestFirst,
 } from '../services/calculations';
 import { evaluateWeeklyChallenges } from '../services/challenges';
+import { buildTodayPlan } from '../services/dailyPlan';
 import { buildCompetitionStandings, buildSchoolStandings } from '../services/competition';
 import {
   calculateStudyStreaks,
@@ -146,6 +147,20 @@ export function useStudySprint(activeUser = null) {
   const streaks = useMemo(
     () => calculateStudyStreaks(sortedSessions, referenceISO),
     [sortedSessions, referenceISO]
+  );
+
+  const todayPlan = useMemo(
+    () =>
+      buildTodayPlan({
+        settings,
+        sessions: sortedSessions,
+        tasks,
+        flashcards,
+        weakestSubject,
+        alerts,
+        referenceISO,
+      }),
+    [settings, sortedSessions, tasks, flashcards, weakestSubject, alerts, referenceISO]
   );
 
   const recoveryPlan = useMemo(
@@ -445,6 +460,7 @@ export function useStudySprint(activeUser = null) {
     alerts,
     weekOverWeek,
     streaks,
+    todayPlan,
     recoveryPlan,
     challenges,
     achievements,

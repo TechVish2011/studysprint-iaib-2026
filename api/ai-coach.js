@@ -3,7 +3,7 @@ export const AI_BOTS = [
     id: 'planner',
     name: 'Planner Bot',
     role: 'Schedule & Recovery Architect',
-    description: 'Builds balanced 3-day study blocks around your remaining weekly hours and pending tasks.',
+    description: 'Builds balanced 3-day study blocks around your daily time window, weak subjects, and pending tasks.',
   },
   {
     id: 'tutor',
@@ -15,13 +15,13 @@ export const AI_BOTS = [
     id: 'strategist',
     name: 'Exam Strategist Bot',
     role: 'Weakness & Confidence Coach',
-    description: 'Targets your lowest-confidence and neglected subjects before exam deadlines.',
+    description: 'Targets your lowest-confidence, weak-tagged, and neglected subjects before exam deadlines.',
   },
   {
     id: 'accountability',
     name: 'Diary & Habit Bot',
     role: 'Reflection & Task Momentum',
-    description: 'Reviews your personal diary mood, streaks, and pending tasks to keep daily consistency high.',
+    description: 'Reviews your personal diary mood, due flashcards, streaks, and pending tasks to keep daily consistency high.',
   },
 ];
 
@@ -88,7 +88,7 @@ export default async function handler(req, res) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!apiKey) {
+  if (!apiKey && !isArena) {
     return res.status(200).json({
       source: 'fallback',
       reason: 'GEMINI_API_KEY not configured on server',
@@ -108,10 +108,13 @@ export default async function handler(req, res) {
 
     const systemContext = [
       `You are ${bot.name} (${bot.role}) inside StudySprint.`,
-      'Be concise, encouraging, and grounded strictly in the student data below. Never invent fake scores.',
+      'Be concise, practical, encouraging, and grounded strictly in the student data below. Never invent fake scores.',
       `Student: ${profile.studentName || 'Student'} | Track: ${profile.academicTrack || 'General'} | School: ${profile.schoolName || 'N/A'}`,
+      `Goal Focus: ${profile.studyGoal || 'exams'} | Daily Budget: ${profile.dailyStudyMinutes || 90}m | Best Window: ${profile.preferredTime || 'evening'}`,
+      `Self-Identified Tough Subjects: ${(profile.weakSubjects || []).join(', ') || 'None selected'}`,
       `Weekly Goal: ${metrics.weeklyGoalHours || 14}h | Last 7 Days Studied: ${metrics.weeklyHours || 0}h (${metrics.progressPercent || 0}%) | Remaining: ${metrics.remainingHours || 0}h`,
-      `Weakest Subject: ${metrics.weakestSubject || 'None yet'} | Neglected Subjects: ${(metrics.neglectedSubjects || []).join(', ') || 'None'}`,
+      `Weakest Subject (from logs): ${metrics.weakestSubject || 'None yet'} | Neglected Subjects: ${(metrics.neglectedSubjects || []).join(', ') || 'None'}`,
+      `Due Flashcards Today: ${metrics.dueFlashcardsCount || 0}`,
       `Exam Target: ${profile.examTitle || 'None set'} (${profile.examDate || 'No date'})`,
       `Pending Tasks (${metrics.pendingTasksCount || 0}): ${(metrics.pendingTasks || []).slice(0, 5).join('; ') || 'None'}`,
       `Latest Diary Note: ${metrics.latestDiary || 'None'}`,
@@ -121,12 +124,12 @@ export default async function handler(req, res) {
     let userPrompt = '';
     if (action === 'study_plan') {
       userPrompt =
-        'Create a realistic 3-step personalized study action plan for the next 3 days using the student’s subjects, tasks, and confidence data.';
+        'Create a realistic 3-step personalized study action plan for the next 3 days sized to the student’s daily study budget, preferred time window, due flashcards, tasks, and weak subjects.';
     } else if (action === 'diagnose') {
       userPrompt =
-        'Diagnose the student’s current study balance in 3 short bullet points: 1 strength, 1 risk/gap, and 1 immediate 45-minute next session recommendation.';
+        'Diagnose the student’s current study balance in 3 short bullet points: 1 strength, 1 risk/gap, and 1 immediate next session recommendation with exact minutes.';
     } else {
-      userPrompt = `Student question: "${String(question).slice(0, 500)}"\nRespond in 3-5 helpful sentences from your bot persona.`;
+      userPrompt = `Student question: "${String(question).slice(0, 500)}"\nRespond in 3-5 helpful, specific sentences from your bot persona referencing their real data when relevant.`;
     }
 
     if (isArena) {
@@ -152,7 +155,7 @@ export default async function handler(req, res) {
             { role: 'user', content: userPrompt },
           ],
           temperature: 0.4,
-          max_tokens: 360,
+          max_tokens: 400,
         }),
       });
       if (!arenaRes.ok) {
@@ -178,7 +181,7 @@ export default async function handler(req, res) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: `${systemContext}\n\n${userPrompt}` }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 360 },
+        generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
       }),
     });
 
