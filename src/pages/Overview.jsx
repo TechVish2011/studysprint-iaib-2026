@@ -52,6 +52,8 @@ export function Overview({
   onOpenGuide,
   onQuickAddTask,
   onAutoLogSession,
+  onAutoCreateFlashcard,
+  onLogBacklogProgress,
 }) {
   const recentSessions = sessions.slice(0, 5);
   const todayISO = getTodayISO();
@@ -211,8 +213,11 @@ export function Overview({
 
       <TodayPlanCard
         todayPlan={todayPlan}
+        academicTrack={settings.academicTrack}
         onStartFlashcards={() => onNavigate('learning')}
         onAutoLogSession={onAutoLogSession}
+        onAutoCreateFlashcard={onAutoCreateFlashcard}
+        onLogBacklogProgress={onLogBacklogProgress}
         onOpenOnboarding={onOpenOnboarding}
       />
 

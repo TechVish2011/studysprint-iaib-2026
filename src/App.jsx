@@ -18,6 +18,7 @@ import { MyLearning } from './pages/MyLearning';
 import { Overview } from './pages/Overview';
 import { PlanYourFuture } from './pages/PlanYourFuture';
 import { Settings } from './pages/Settings';
+import { StudyHub } from './pages/StudyHub';
 import { StudyRooms } from './pages/StudyRooms';
 import { StudySessions } from './pages/StudySessions';
 import { getActiveUser, logoutAccount } from './services/auth';
@@ -55,6 +56,9 @@ export function App() {
     diaryEntries,
     tasks,
     flashcards,
+    backlogChapters,
+    backlogRescuePlan,
+    mistakes,
     corruptionNotice,
     dismissCorruptionNotice,
     unlockedToast,
@@ -94,6 +98,13 @@ export function App() {
     addFlashcard,
     reviewFlashcardById,
     deleteFlashcard,
+    addBacklogChapter,
+    toggleBacklogChapter,
+    logBacklogProgress,
+    deleteBacklogChapter,
+    addMistake,
+    toggleMistakeMastered,
+    deleteMistake,
     clearAllData,
   } = useStudySprint(activeUser);
 
@@ -222,6 +233,25 @@ export function App() {
           onOpenGuide={() => setGuideOpen(true)}
           onQuickAddTask={(taskObj) => addTask({ ...taskObj, dueDate: getTodayISO() })}
           onAutoLogSession={addSession}
+          onAutoCreateFlashcard={addFlashcard}
+          onLogBacklogProgress={logBacklogProgress}
+        />
+      )}
+
+      {activePage === 'hub' && (
+        <StudyHub
+          settings={settings}
+          backlogChapters={backlogChapters}
+          backlogRescuePlan={backlogRescuePlan}
+          mistakes={mistakes}
+          onAddBacklogChapter={addBacklogChapter}
+          onToggleBacklogChapter={toggleBacklogChapter}
+          onDeleteBacklogChapter={deleteBacklogChapter}
+          onAddMistake={addMistake}
+          onToggleMistakeMastered={toggleMistakeMastered}
+          onDeleteMistake={deleteMistake}
+          onAddFlashcard={addFlashcard}
+          onStartSprint={handleLogSubject}
         />
       )}
 
@@ -349,6 +379,9 @@ export function App() {
               tasks,
               diaryEntries,
               flashcards,
+    backlogChapters,
+    backlogRescuePlan,
+    mistakes,
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);

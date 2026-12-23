@@ -1,4 +1,5 @@
 import { daysBetweenISO, getTodayISO } from '../utils/dates.js';
+import { calculateBacklogRescuePlan } from './backlog.js';
 import { getDueFlashcards } from './flashcards.js';
 
 const TIME_WINDOW_LABELS = {
@@ -34,7 +35,7 @@ export function generateStarterTasks(profile, referenceISO = getTodayISO()) {
   const secondSubject = weak[1] || subjects.find((s) => s !== focusSubject) || subjects[0] || 'Science';
   const goal = profile?.studyGoal || 'exams';
 
-  const tasks = [
+  return [
     {
       title:
         goal === 'catchup'
@@ -59,19 +60,18 @@ export function generateStarterTasks(profile, referenceISO = getTodayISO()) {
       dueDate: referenceISO,
     },
   ];
-
-  return tasks;
 }
 
 /**
  * Builds a concrete, personalized "Today's Action Plan" of 2-3 study blocks
- * sized to the student's daily available study minutes.
+ * sized to the student's daily available study minutes, integrating backlog rescue missions.
  */
 export function buildTodayPlan({
   settings,
   sessions = [],
   tasks = [],
   flashcards = [],
+  backlogChapters = [],
   weakestSubject = null,
   alerts = [],
   referenceISO = getTodayISO(),
@@ -100,6 +100,7 @@ export function buildTodayPlan({
 
   const remainingDailyMinutes = Math.max(0, targetDailyMinutes - todayMinutes);
   const dueCards = getDueFlashcards(flashcards, referenceISO);
+  const backlogPlan = calculateBacklogRescuePlan(backlogChapters, targetDailyMinutes, referenceISO);
   const pendingTasks = tasks
     .filter((t) => !t.completed)
     .sort((a, b) => {
@@ -119,7 +120,7 @@ export function buildTodayPlan({
   const blocks = [];
   const usedSubjects = new Set();
 
-  // Block 1: Overdue SM-2 flashcards (quick win!)
+  // Priority 1: Overdue SM-2 flashcards (quick win!)
   if (dueCards.length > 0) {
     const fcMinutes = roundTo5(Math.min(25, Math.max(15, dueCards.length * 2)), 10, 25);
     const fcSubject = dueCards[0].subject || subjects[0];
@@ -135,8 +136,25 @@ export function buildTodayPlan({
     });
   }
 
-  // Block 2: Top pending high-priority task
-  if (pendingTasks.length > 0) {
+  // Priority 2: Top Backlog Rescue Mission (auto-sliced!)
+  if (backlogPlan.todayMissions.length > 0 && blocks.length < 3) {
+    const topMission = backlogPlan.todayMissions[0];
+    usedSubjects.add(topMission.subject);
+    blocks.push({
+      id: `plan-backlog-${topMission.chapterId}`,
+      type: 'backlog',
+      backlogChapterId: topMission.chapterId,
+      subject: topMission.subject,
+      topic: topMission.chapter,
+      minutes: topMission.sliceMinutes,
+      reason: `Backlog Triage (${topMission.urgencyLabel}) · ${topMission.remainingMinutes}m left on this chapter.`,
+      actionLabel: 'Start Rescue',
+      actionTarget: 'sprint',
+    });
+  }
+
+  // Priority 3: Top pending high-priority task
+  if (pendingTasks.length > 0 && blocks.length < 3) {
     const topTask = pendingTasks[0];
     const taskSubject = topTask.subject || subjects[0];
     const taskMinutes = roundTo5(targetDailyMinutes * 0.4, 20, 45);
@@ -153,7 +171,7 @@ export function buildTodayPlan({
     });
   }
 
-  // Block 3: Weakest subject (real lowest confidence OR onboarding weak pick)
+  // Priority 4: Weakest subject (real lowest confidence OR onboarding weak pick)
   const weakCandidate =
     (weakestSubject?.hasData && weakestSubject.subject !== 'Other' ? weakestSubject.subject : null) ||
     selectedWeak.find((s) => !usedSubjects.has(s)) ||
@@ -185,7 +203,7 @@ export function buildTodayPlan({
     });
   }
 
-  // Block 4: Neglected subject or second subject so the student always gets 2-3 clear blocks
+  // Fill remaining slots up to 3 blocks
   const fillPool = [
     ...neglectedSubjects,
     ...selectedWeak,

@@ -1,0 +1,347 @@
+/* ==========================================================================
+   StudySprint Tactile 3D Design Layer
+   Replaces flat "vibecoded" borders with physical depth, top-lit bevels,
+   recessed inputs, pushable 3D buttons, and studio-lit light/dark surfaces.
+   ========================================================================== */
+
+:root {
+  --t3d-surface-top: #ffffff;
+  --t3d-surface-bottom: #f6f8fe;
+  --t3d-card-ledge: #d5dfef;
+  --t3d-card-rim: rgba(255, 255, 255, 0.95);
+  --t3d-card-shadow:
+    inset 0 1px 0 var(--t3d-card-rim),
+    0 4px 0 var(--t3d-card-ledge),
+    0 14px 28px -12px rgba(15, 23, 42, 0.14);
+  --t3d-card-shadow-hover:
+    inset 0 1px 0 #ffffff,
+    0 7px 0 #c6d4ea,
+    0 22px 38px -14px rgba(37, 99, 235, 0.18);
+  --t3d-inset-shadow:
+    inset 0 2px 5px rgba(15, 23, 42, 0.08),
+    inset 0 1px 1px rgba(15, 23, 42, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+  --t3d-btn-sec-ledge: #cbd5e1;
+  --t3d-btn-pri-ledge: #1e3a8a;
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #050b18;
+  --bg-surface: #0d1a33;
+  --bg-subtle: #132547;
+  --t3d-surface-top: #122344;
+  --t3d-surface-bottom: #0b162c;
+  --t3d-card-ledge: #040914;
+  --t3d-card-rim: rgba(148, 197, 255, 0.16);
+  --t3d-card-shadow:
+    inset 0 1px 0 var(--t3d-card-rim),
+    0 5px 0 var(--t3d-card-ledge),
+    0 18px 36px -12px rgba(0, 0, 0, 0.65);
+  --t3d-card-shadow-hover:
+    inset 0 1px 0 rgba(148, 197, 255, 0.28),
+    0 8px 0 #02050c,
+    0 24px 44px -12px rgba(37, 99, 235, 0.32);
+  --t3d-inset-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 1px 0 rgba(148, 197, 255, 0.08);
+  --t3d-btn-sec-ledge: #040914;
+  --t3d-btn-pri-ledge: #172554;
+}
+
+/* Studio-lit atmospheric canvas so 3D cards have real spatial separation */
+body {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(900px 500px at 18% -8%, rgba(59, 130, 246, 0.12), transparent 62%),
+    radial-gradient(700px 420px at 92% 6%, rgba(6, 182, 212, 0.09), transparent 58%),
+    radial-gradient(rgba(100, 116, 139, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+  background-attachment: fixed;
+}
+
+[data-theme='dark'] body {
+  background-image:
+    radial-gradient(900px 520px at 20% -10%, rgba(37, 99, 235, 0.24), transparent 60%),
+    radial-gradient(720px 440px at 90% 8%, rgba(6, 182, 212, 0.14), transparent 55%),
+    radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+}
+
+/* Sculpted 3D Sidebar */
+.sidebar {
+  background: linear-gradient(180deg, #0f1e3f 0%, #091227 65%, #060d1c 100%);
+  box-shadow:
+    inset -1px 0 0 rgba(147, 197, 253, 0.14),
+    8px 0 30px -10px rgba(2, 6, 23, 0.45);
+}
+
+.brand-mark {
+  background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 4px 0 #1e3a8a,
+    0 10px 18px -6px rgba(37, 99, 235, 0.6);
+}
+
+.nav-item {
+  border-radius: 12px;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+}
+
+.nav-item:hover {
+  transform: translateX(3px);
+}
+
+.nav-item.active {
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.32) 0%, rgba(37, 99, 235, 0.2) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.35),
+    0 3px 0 rgba(3, 8, 20, 0.55),
+    0 8px 16px -6px rgba(37, 99, 235, 0.45);
+}
+
+/* Physical 3D Elevated Cards */
+.card {
+  background: linear-gradient(180deg, var(--t3d-surface-top) 0%, var(--t3d-surface-bottom) 100%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: var(--t3d-card-shadow);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* Tactile 3D KPI Tiles with subtle perspective lift */
+.kpi-grid {
+  perspective: 1100px;
+}
+
+.kpi-card {
+  background: linear-gradient(180deg, var(--t3d-surface-top) 0%, var(--t3d-surface-bottom) 100%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: var(--t3d-card-shadow);
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-4px) rotateX(2deg);
+  border-color: var(--accent-border);
+  box-shadow: var(--t3d-card-shadow-hover);
+}
+
+/* 3D Glossy Squircle Icon Tiles */
+.kpi-icon {
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 3px 0 rgba(15, 23, 42, 0.12),
+    0 6px 12px -4px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme='dark'] .kpi-icon {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    0 3px 0 rgba(0, 0, 0, 0.45),
+    0 8px 16px -4px rgba(0, 0, 0, 0.5);
+}
+
+/* Pushable 3D Primary & Secondary Buttons (Physical Keycap Feel) */
+.btn {
+  border-radius: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, filter 0.15s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+  border: 1px solid #1d4ed8;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 4px 0 var(--t3d-btn-pri-ledge),
+    0 10px 20px -8px rgba(37, 99, 235, 0.55);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 5px 0 var(--t3d-btn-pri-ledge),
+    0 14px 24px -8px rgba(37, 99, 235, 0.65);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 0 var(--t3d-btn-pri-ledge),
+    0 3px 8px -4px rgba(37, 99, 235, 0.45);
+}
+
+.btn-secondary {
+  background: linear-gradient(180deg, var(--t3d-surface-top) 0%, var(--t3d-surface-bottom) 100%);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--t3d-card-rim),
+    0 3px 0 var(--t3d-btn-sec-ledge),
+    0 6px 12px -6px rgba(15, 23, 42, 0.12);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent-border);
+  box-shadow:
+    inset 0 1px 0 var(--t3d-card-rim),
+    0 4px 0 var(--t3d-btn-sec-ledge),
+    0 10px 16px -6px rgba(37, 99, 235, 0.16);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 var(--t3d-card-rim),
+    0 1px 0 var(--t3d-btn-sec-ledge);
+}
+
+/* Tactile 3D Pill Chips / Tabs */
+.preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--t3d-surface-top) 0%, var(--t3d-surface-bottom) 100%);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--t3d-card-rim),
+    0 2px 0 var(--t3d-btn-sec-ledge);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.preset-chip:hover {
+  transform: translateY(-1px);
+}
+
+.preset-chip:active {
+  transform: translateY(1.5px);
+  box-shadow: 0 0 0 var(--t3d-btn-sec-ledge);
+}
+
+.preset-chip.active {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 3px 0 var(--t3d-btn-pri-ledge),
+    0 8px 16px -6px rgba(37, 99, 235, 0.45);
+}
+
+/* Recessed Carved Inputs (contrast against raised 3D buttons) */
+.input,
+.select,
+textarea.input {
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--t3d-inset-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.input:focus,
+.select:focus,
+textarea.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-surface);
+  box-shadow:
+    var(--t3d-inset-shadow),
+    0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* Recessed 3D Progress Channels + Glossy Fill */
+.progress-track,
+.sidebar-progress-track {
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.18);
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #2563eb 0%, #3b82f6 55%, #06b6d4 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 10px rgba(59, 130, 246, 0.45);
+}
+
+.progress-fill.success {
+  background: linear-gradient(90deg, #059669 0%, #10b981 60%, #34d399 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 10px rgba(16, 185, 129, 0.45);
+}
+
+/* 3D Badges & Banners */
+.badge-accent {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 5px -2px rgba(37, 99, 235, 0.25);
+}
+
+.banner {
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 3px 0 rgba(15, 23, 42, 0.08),
+    0 8px 18px -8px rgba(15, 23, 42, 0.14);
+}
+
+/* Floating 3D Modal Dialogs */
+.modal-backdrop {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-panel {
+  background: linear-gradient(180deg, var(--t3d-surface-top) 0%, var(--t3d-surface-bottom) 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 var(--t3d-card-rim),
+    0 8px 0 var(--t3d-card-ledge),
+    0 32px 64px -16px rgba(2, 6, 23, 0.42);
+  animation: t3dModalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes t3dModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Mobile Floating Bottom Dock */
+@media (max-width: 900px) {
+  .mobile-bottom-nav {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 -8px 24px -8px rgba(2, 6, 23, 0.22);
+  }
+}
+
+/* Respect accessibility motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .kpi-card,
+  .btn,
+  .preset-chip,
+  .nav-item,
+  .modal-panel {
+    transition: none;
+    animation: none;
+    transform: none !important;
+  }
+}

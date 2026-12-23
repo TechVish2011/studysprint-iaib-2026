@@ -20,6 +20,8 @@ import { evaluateAchievements } from '../src/services/achievements.js';
 import { generateRecoveryPlan, runWhatIfSimulation } from '../src/services/intelligence.js';
 import { createFlashcard, getDueFlashcards, reviewFlashcard } from '../src/services/flashcards.js';
 import { buildTodayPlan, generateStarterTasks } from '../src/services/dailyPlan.js';
+import { calculateBacklogRescuePlan, createBacklogChapter } from '../src/services/backlog.js';
+import { buildOfflineProofQuiz } from '../src/services/proofQuiz.js';
 
 test('SM-2 flashcards schedule next due dates correctly', () => {
   const ref = getTodayISO();
@@ -218,4 +220,25 @@ test('generateStarterTasks returns 3 tailored tasks based on weak subjects', () 
   assert.equal(tasks.length, 3);
   assert.equal(tasks[0].subject, 'Mathematics');
   assert.equal(tasks[0].priority, 'High');
+});
+
+test('calculateBacklogRescuePlan prioritizes urgent exam chapters and auto-slices daily missions', () => {
+  const ref = getTodayISO();
+  const chapters = [
+    createBacklogChapter({ subject: 'Physics', chapter: 'Rotational Motion', difficulty: 'Hard', examDate: addDaysISO(ref, 4) }),
+    createBacklogChapter({ subject: 'Chemistry', chapter: 'Polymers', difficulty: 'Easy', examDate: addDaysISO(ref, 30) }),
+  ];
+  const plan = calculateBacklogRescuePlan(chapters, 90, ref);
+  assert.equal(plan.pendingCount, 2);
+  assert.equal(plan.todayMissions[0].chapter, 'Rotational Motion');
+  assert.ok(plan.todayMissions[0].sliceMinutes >= 20 && plan.todayMissions[0].sliceMinutes <= 40);
+});
+
+test('buildOfflineProofQuiz returns 3 valid multiple-choice recall checks', () => {
+  const quiz = buildOfflineProofQuiz({ subject: 'Mathematics', topic: 'Quadratic Equations' });
+  assert.equal(quiz.length, 3);
+  quiz.forEach((q) => {
+    assert.equal(q.options.length, 4);
+    assert.ok(q.answerIndex >= 0 && q.answerIndex <= 3);
+  });
 });

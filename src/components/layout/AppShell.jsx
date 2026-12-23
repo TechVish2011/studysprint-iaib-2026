@@ -7,6 +7,7 @@ import {
   Flame,
   HelpCircle,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Menu,
   Moon,
@@ -29,6 +30,7 @@ const NAV_GROUPS = [
     title: 'Study',
     items: [
       { id: 'overview', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
+      { id: 'hub', label: 'Rescue & Doubts', shortLabel: 'Rescue', icon: LifeBuoy },
       { id: 'learning', label: 'My Learning', shortLabel: 'Learn', icon: Compass },
       { id: 'sessions', label: 'Study Sessions', shortLabel: 'Sessions', icon: NotebookPen },
       { id: 'diary', label: 'Diary & Tasks', shortLabel: 'Diary', icon: BookHeart },
@@ -53,7 +55,7 @@ const NAV_GROUPS = [
 ];
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
-const MOBILE_PRIMARY_IDS = ['overview', 'sessions', 'diary', 'learning'];
+const MOBILE_PRIMARY_IDS = ['overview', 'hub', 'sessions', 'learning'];
 
 export function AppShell({
   activePage,

@@ -3,12 +3,15 @@ import {
   CheckCircle2,
   Clock,
   Layers,
+  Lock,
   Pause,
   Play,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Square,
 } from 'lucide-react';
+import { generateProofQuiz } from '../../services/proofQuiz';
 import { getTodayISO } from '../../utils/dates';
 
 function formatClock(totalSeconds) {
@@ -20,30 +23,63 @@ function formatClock(totalSeconds) {
 
 export function TodayPlanCard({
   todayPlan,
+  academicTrack = 'High School',
   onStartFlashcards,
   onAutoLogSession,
+  onAutoCreateFlashcard,
+  onLogBacklogProgress,
   onOpenOnboarding,
 }) {
   const [activeBlock, setActiveBlock] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [running, setRunning] = useState(false);
-  const [confidenceStep, setConfidenceStep] = useState(false);
+  const [proofLockEnabled, setProofLockEnabled] = useState(true);
+
+  // Proof-of-Study quiz state
+  const [stage, setStage] = useState('idle'); // 'idle' | 'running' | 'quiz_loading' | 'quiz' | 'confidence'
+  const [quizData, setQuizData] = useState(null);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizAnswers, setQuizAnswers] = useState([]);
   const [savedNotice, setSavedNotice] = useState('');
 
   useEffect(() => {
-    if (!running || !activeBlock || confidenceStep) return undefined;
+    if (!running || !activeBlock || stage !== 'running') return undefined;
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           setRunning(false);
-          setConfidenceStep(true);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [running, activeBlock, confidenceStep]);
+  }, [running, activeBlock, stage]);
+
+  const triggerCompletionFlow = async (block) => {
+    setRunning(false);
+    if (!proofLockEnabled) {
+      setStage('confidence');
+      return;
+    }
+    setStage('quiz_loading');
+    const result = await generateProofQuiz({
+      subject: block.subject,
+      topic: block.topic,
+      academicTrack,
+    });
+    setQuizData(result);
+    setQuizIndex(0);
+    setQuizAnswers([]);
+    setStage('quiz');
+  };
+
+  useEffect(() => {
+    if (stage === 'running' && activeBlock && secondsLeft === 0 && !running) {
+      triggerCompletionFlow(activeBlock);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft, running, stage, activeBlock]);
 
   const startBlock = (block) => {
     if (block.actionTarget === 'learning') {
@@ -51,24 +87,23 @@ export function TodayPlanCard({
       return;
     }
     setSavedNotice('');
-    setConfidenceStep(false);
+    setQuizData(null);
+    setQuizAnswers([]);
+    setQuizIndex(0);
     setActiveBlock(block);
     setSecondsLeft(block.minutes * 60);
     setRunning(true);
-  };
-
-  const handleFinishEarly = () => {
-    setRunning(false);
-    setConfidenceStep(true);
+    setStage('running');
   };
 
   const handleCancel = () => {
     setRunning(false);
     setActiveBlock(null);
-    setConfidenceStep(false);
+    setStage('idle');
+    setQuizData(null);
   };
 
-  const handleLogWithConfidence = (confidence) => {
+  const finalizeSession = (confidence, extraSummary = '') => {
     if (!activeBlock || !onAutoLogSession) return;
     const elapsedMinutes = Math.max(
       1,
@@ -81,10 +116,58 @@ export function TodayPlanCard({
       minutes: elapsedMinutes,
       confidence,
     });
-    setSavedNotice(`Logged ${elapsedMinutes}m in ${activeBlock.subject} (confidence ${confidence}/5).`);
+    if (activeBlock.backlogChapterId && onLogBacklogProgress) {
+      onLogBacklogProgress(activeBlock.backlogChapterId, elapsedMinutes);
+    }
+    setSavedNotice(
+      `Logged ${elapsedMinutes}m in ${activeBlock.subject} (confidence ${confidence}/5).${extraSummary}`
+    );
     setActiveBlock(null);
-    setConfidenceStep(false);
+    setStage('idle');
     setRunning(false);
+    setQuizData(null);
+  };
+
+  const handleQuizPick = (optionIdx) => {
+    if (!quizData?.questions) return;
+    const currentQ = quizData.questions[quizIndex];
+    const isCorrect = optionIdx === currentQ.answerIndex;
+    const nextAnswers = [...quizAnswers, { question: currentQ, chosen: optionIdx, isCorrect }];
+    setQuizAnswers(nextAnswers);
+
+    if (quizIndex + 1 < quizData.questions.length) {
+      setQuizIndex(quizIndex + 1);
+      return;
+    }
+
+    // Completed Proof-of-Study quiz!
+    const correctCount = nextAnswers.filter((a) => a.isCorrect).length;
+    const totalCount = nextAnswers.length;
+    const wrongItems = nextAnswers.filter((a) => !a.isCorrect);
+
+    // Auto-create SM-2 flashcards for every missed question
+    let createdCards = 0;
+    if (onAutoCreateFlashcard && wrongItems.length > 0 && activeBlock) {
+      wrongItems.forEach((item) => {
+        const correctText = item.question.options[item.question.answerIndex];
+        onAutoCreateFlashcard({
+          subject: activeBlock.subject,
+          front: item.question.question,
+          back: `${correctText} — ${item.question.explanation || ''}`.trim(),
+        });
+        createdCards += 1;
+      });
+    }
+
+    const derivedConfidence =
+      correctCount === totalCount ? 5 : correctCount >= Math.ceil(totalCount * 0.66) ? 4 : correctCount >= 1 ? 3 : 2;
+
+    const cardMsg =
+      createdCards > 0
+        ? ` Auto-created ${createdCards} SM-2 ${createdCards === 1 ? 'flashcard' : 'flashcards'} from missed questions.`
+        : ' Proof-of-Study verified (100%)!';
+
+    finalizeSession(derivedConfidence, cardMsg);
   };
 
   if (!todayPlan) return null;
@@ -102,16 +185,27 @@ export function TodayPlanCard({
             {todayPlan.todayMinutes}m / {todayPlan.targetDailyMinutes}m done today
           </p>
         </div>
-        {onOpenOnboarding && (
+        <div className="header-actions">
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onOpenOnboarding}
+            className={`preset-chip ${proofLockEnabled ? 'active' : ''}`}
+            onClick={() => setProofLockEnabled((v) => !v)}
+            title="Require a 60-second 3-question recall quiz before completing a sprint"
           >
-            <SlidersHorizontal size={14} />
-            Tune Plan
+            {proofLockEnabled ? <ShieldCheck size={13} /> : <Lock size={13} />}
+            Proof-of-Study: {proofLockEnabled ? 'ON' : 'OFF'}
           </button>
-        )}
+          {onOpenOnboarding && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onOpenOnboarding}
+            >
+              <SlidersHorizontal size={14} />
+              Tune Plan
+            </button>
+          )}
+        </div>
       </div>
 
       {savedNotice && (
@@ -139,7 +233,7 @@ export function TodayPlanCard({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
               <span className="badge badge-accent" style={{ marginBottom: 6 }}>
-                Active Sprint · {activeBlock.subject}
+                {stage === 'quiz' ? 'Proof-of-Study Lock' : 'Active Sprint'} · {activeBlock.subject}
               </span>
               <div style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)' }}>
                 {activeBlock.topic}
@@ -149,7 +243,7 @@ export function TodayPlanCard({
               </div>
             </div>
 
-            {!confidenceStep && (
+            {stage === 'running' && (
               <div
                 style={{
                   fontSize: 32,
@@ -163,7 +257,46 @@ export function TodayPlanCard({
             )}
           </div>
 
-          {confidenceStep ? (
+          {stage === 'quiz_loading' && (
+            <div style={{ marginTop: 14, fontSize: 13.5, color: 'var(--text-secondary)' }}>
+              Generating your 60-second Proof-of-Study micro-quiz...
+            </div>
+          )}
+
+          {stage === 'quiz' && quizData?.questions?.[quizIndex] && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--accent)' }}>
+                  Question {quizIndex + 1} of {quizData.questions.length} (missed answers auto-create flashcards)
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setStage('confidence')}
+                >
+                  Skip Quiz
+                </button>
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 10 }}>
+                {quizData.questions[quizIndex].question}
+              </div>
+              <div className="stack" style={{ gap: 8 }}>
+                {quizData.questions[quizIndex].options.map((opt, idx) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ justifyContent: 'flex-start', textAlign: 'left', padding: '10px 12px' }}
+                    onClick={() => handleQuizPick(idx)}
+                  >
+                    <strong>{String.fromCharCode(65 + idx)}.</strong> {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {stage === 'confidence' && (
             <div style={{ marginTop: 14 }}>
               <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 8, color: 'var(--text-primary)' }}>
                 How confident do you feel? Tap to auto-log this sprint:
@@ -174,7 +307,7 @@ export function TodayPlanCard({
                     key={score}
                     type="button"
                     className="btn btn-primary btn-sm"
-                    onClick={() => handleLogWithConfidence(score)}
+                    onClick={() => finalizeSession(score)}
                   >
                     {score}/5
                   </button>
@@ -184,7 +317,9 @@ export function TodayPlanCard({
                 </button>
               </div>
             </div>
-          ) : (
+          )}
+
+          {stage === 'running' && (
             <div className="header-actions" style={{ marginTop: 14 }}>
               <button
                 type="button"
@@ -197,10 +332,10 @@ export function TodayPlanCard({
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                onClick={handleFinishEarly}
+                onClick={() => triggerCompletionFlow(activeBlock)}
               >
-                <CheckCircle2 size={14} />
-                Finish &amp; Auto-Log
+                {proofLockEnabled ? <ShieldCheck size={14} /> : <CheckCircle2 size={14} />}
+                {proofLockEnabled ? 'Finish & Prove It' : 'Finish & Auto-Log'}
               </button>
               <button
                 type="button"
@@ -232,7 +367,9 @@ export function TodayPlanCard({
             >
               <div style={{ minWidth: 200, flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-                  <span className="badge badge-accent">Step {idx + 1}</span>
+                  <span className="badge badge-accent">
+                    {block.type === 'backlog' ? 'Backlog Rescue' : `Step ${idx + 1}`}
+                  </span>
                   <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
                     {block.subject}
                   </span>

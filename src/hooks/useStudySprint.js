@@ -11,7 +11,18 @@ import {
   sortSessionsNewestFirst,
 } from '../services/calculations';
 import { evaluateWeeklyChallenges } from '../services/challenges';
+import {
+  calculateBacklogRescuePlan,
+  createBacklogChapter,
+  loadBacklog,
+  saveBacklog,
+} from '../services/backlog';
 import { buildTodayPlan } from '../services/dailyPlan';
+import {
+  createMistakeEntry,
+  loadMistakes,
+  saveMistakes,
+} from '../services/doubtTutor';
 import { buildCompetitionStandings, buildSchoolStandings } from '../services/competition';
 import {
   calculateStudyStreaks,
@@ -48,6 +59,8 @@ export function useStudySprint(activeUser = null) {
   const [diaryEntries, setDiaryEntries] = useState(() => loadDiaryEntries(userId));
   const [tasks, setTasks] = useState(() => loadTasks(userId));
   const [flashcards, setFlashcards] = useState(() => loadFlashcards(userId));
+  const [backlogChapters, setBacklogChapters] = useState(() => loadBacklog(userId));
+  const [mistakes, setMistakes] = useState(() => loadMistakes(userId));
   const [corruptionNotice, setCorruptionNotice] = useState(() => {
     const s = loadSessions(userId);
     const st = loadSettings(userId);
@@ -63,6 +76,8 @@ export function useStudySprint(activeUser = null) {
     setDiaryEntries(loadDiaryEntries(userId));
     setTasks(loadTasks(userId));
     setFlashcards(loadFlashcards(userId));
+    setBacklogChapters(loadBacklog(userId));
+    setMistakes(loadMistakes(userId));
     setSettings((prev) => ({
       ...loadedSettings.settings,
       studentName:
@@ -94,6 +109,14 @@ export function useStudySprint(activeUser = null) {
   useEffect(() => {
     saveFlashcards(flashcards, userId);
   }, [flashcards, userId]);
+
+  useEffect(() => {
+    saveBacklog(backlogChapters, userId);
+  }, [backlogChapters, userId]);
+
+  useEffect(() => {
+    saveMistakes(mistakes, userId);
+  }, [mistakes, userId]);
 
   const referenceISO = getTodayISO();
 
@@ -156,11 +179,25 @@ export function useStudySprint(activeUser = null) {
         sessions: sortedSessions,
         tasks,
         flashcards,
+    backlogChapters,
+    backlogRescuePlan,
+    mistakes,
+        backlogChapters,
         weakestSubject,
         alerts,
         referenceISO,
       }),
-    [settings, sortedSessions, tasks, flashcards, weakestSubject, alerts, referenceISO]
+    [settings, sortedSessions, tasks, flashcards, backlogChapters, weakestSubject, alerts, referenceISO]
+  );
+
+  const backlogRescuePlan = useMemo(
+    () =>
+      calculateBacklogRescuePlan(
+        backlogChapters,
+        settings.dailyStudyMinutes || 90,
+        referenceISO
+      ),
+    [backlogChapters, settings.dailyStudyMinutes, referenceISO]
   );
 
   const recoveryPlan = useMemo(
@@ -420,11 +457,57 @@ export function useStudySprint(activeUser = null) {
     );
   }, []);
 
+  const addBacklogChapter = useCallback((input) => {
+    const item = createBacklogChapter(input);
+    setBacklogChapters((prev) => [item, ...prev]);
+  }, []);
+
+  const toggleBacklogChapter = useCallback((id) => {
+    setBacklogChapters((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, cleared: !item.cleared } : item))
+    );
+  }, []);
+
+  const logBacklogProgress = useCallback((id, minutesAdded) => {
+    setBacklogChapters((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const nextDone = (item.completedMinutes || 0) + Math.max(0, Math.round(minutesAdded || 0));
+        return {
+          ...item,
+          completedMinutes: nextDone,
+          cleared: nextDone >= (item.estimatedMinutes || 60) ? true : item.cleared,
+        };
+      })
+    );
+  }, []);
+
+  const deleteBacklogChapter = useCallback((id) => {
+    setBacklogChapters((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const addMistake = useCallback((input) => {
+    const entry = createMistakeEntry(input);
+    setMistakes((prev) => [entry, ...prev]);
+  }, []);
+
+  const toggleMistakeMastered = useCallback((id) => {
+    setMistakes((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, mastered: !m.mastered } : m))
+    );
+  }, []);
+
+  const deleteMistake = useCallback((id) => {
+    setMistakes((prev) => prev.filter((m) => m.id !== id));
+  }, []);
+
   const clearAllData = useCallback(() => {
     setSessions([]);
     setDiaryEntries([]);
     setTasks([]);
     setFlashcards([]);
+    setBacklogChapters([]);
+    setMistakes([]);
     setSettings({
       ...DEFAULT_SETTINGS,
       subjects: [...DEFAULT_SUBJECTS],
@@ -446,6 +529,9 @@ export function useStudySprint(activeUser = null) {
     diaryEntries,
     tasks,
     flashcards,
+    backlogChapters,
+    backlogRescuePlan,
+    mistakes,
     corruptionNotice,
     dismissCorruptionNotice,
     unlockedToast,
@@ -486,6 +572,13 @@ export function useStudySprint(activeUser = null) {
     addFlashcard,
     reviewFlashcardById,
     deleteFlashcard,
+    addBacklogChapter,
+    toggleBacklogChapter,
+    logBacklogProgress,
+    deleteBacklogChapter,
+    addMistake,
+    toggleMistakeMastered,
+    deleteMistake,
     clearAllData,
   };
 }
