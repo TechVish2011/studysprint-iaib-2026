@@ -37,6 +37,7 @@ export function DiaryAndTasks({
   const [taskDue, setTaskDue] = useState(getTodayISO());
   const [taskPriority, setTaskPriority] = useState('Medium');
   const [taskFilter, setTaskFilter] = useState('ALL');
+  const [taskSubjectFilter, setTaskSubjectFilter] = useState('ALL');
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'kanban'
   const [taskError, setTaskError] = useState('');
 
@@ -46,13 +47,32 @@ export function DiaryAndTasks({
   const [diaryNote, setDiaryNote] = useState('');
   const [diaryError, setDiaryError] = useState('');
 
+  const tasksBySubject = useMemo(
+    () =>
+      subjects.map((subject) => {
+        const subjectTasks = tasks.filter((task) => task.subject === subject);
+        return {
+          subject,
+          total: subjectTasks.length,
+          pending: subjectTasks.filter((task) => !task.completed).length,
+        };
+      }),
+    [subjects, tasks]
+  );
+
   const filteredTasks = useMemo(() => {
-    return tasks.filter((t) => {
-      if (taskFilter === 'PENDING') return !t.completed;
-      if (taskFilter === 'DONE') return t.completed;
-      return true;
-    });
-  }, [tasks, taskFilter]);
+    return tasks
+      .filter((task) => {
+        if (taskSubjectFilter !== 'ALL' && task.subject !== taskSubjectFilter) return false;
+        if (taskFilter === 'PENDING') return !task.completed;
+        if (taskFilter === 'DONE') return task.completed;
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return (a.dueDate || '').localeCompare(b.dueDate || '');
+      });
+  }, [tasks, taskFilter, taskSubjectFilter]);
 
   const handleAddTask = (e) => {
     e.preventDefault();
@@ -94,8 +114,8 @@ export function DiaryAndTasks({
           <div className="page-eyebrow">Personal Workspace</div>
           <h1 className="page-title">Diary &amp; Task Manager</h1>
           <p className="page-description">
-            Organize your daily study tasks and log personal reflections — your AI Bots use these to
-            personalize advice.
+            Keep homework, revision, and due dates organized by subject. Start with what is due next,
+            then work through one subject at a time.
           </p>
         </div>
       </div>
@@ -133,6 +153,39 @@ export function DiaryAndTasks({
             </div>
           </div>
 
+          <section className="subject-plan" aria-labelledby="subject-plan-title">
+            <div className="subject-plan-heading">
+              <div>
+                <h3 id="subject-plan-title">Your subjects</h3>
+                <p>Choose a subject to see its assignments first.</p>
+              </div>
+              <button
+                type="button"
+                className={`preset-chip ${taskSubjectFilter === 'ALL' ? 'active' : ''}`}
+                aria-pressed={taskSubjectFilter === 'ALL'}
+                onClick={() => setTaskSubjectFilter('ALL')}
+              >
+                All subjects
+              </button>
+            </div>
+            <div className="subject-plan-grid">
+              {tasksBySubject.map(({ subject, total, pending }) => (
+                <button
+                  key={subject}
+                  type="button"
+                  className={`subject-plan-item ${taskSubjectFilter === subject ? 'active' : ''}`}
+                  aria-pressed={taskSubjectFilter === subject}
+                  onClick={() => setTaskSubjectFilter(subject)}
+                >
+                  <span className="subject-plan-name">{subject}</span>
+                  <span className="subject-plan-count">
+                    {pending ? `${pending} to do` : total ? 'Caught up' : 'No tasks yet'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           <form onSubmit={handleAddTask} className="stack" style={{ gap: 10, marginBottom: 16 }}>
             <div className="field">
               <label className="field-label" htmlFor="task-title-input">
@@ -142,7 +195,7 @@ export function DiaryAndTasks({
                 id="task-title-input"
                 type="text"
                 className={`input ${taskError ? 'has-error' : ''}`}
-                placeholder="e.g., Solve 15 Organic Chemistry mechanisms"
+                placeholder="e.g., Finish the fractions worksheet or revise Chapter 4"
                 value={taskTitle}
                 onChange={(e) => {
                   setTaskTitle(e.target.value);
