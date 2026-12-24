@@ -54,7 +54,7 @@ export default async function handler(req, res) {
   }
 
   const { mode } = req.body || {};
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   try {
     if (mode === 'proof_quiz') {
