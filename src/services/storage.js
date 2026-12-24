@@ -12,11 +12,22 @@ export function getStorageKeys(userId) {
 
 export const DEFAULT_SUBJECTS = [
   'Mathematics',
+  'Physics',
+  'Chemistry',
+  'Biology',
   'Science',
-  'English',
+  'History',
+  'Geography',
+  'Political Science / Civics',
   'Social Science',
+  'Economics',
+  'English',
   'Hindi',
+  'Computer Science',
   'Artificial Intelligence',
+  'Accountancy',
+  'Business Studies',
+  'Psychology',
   'Other',
 ];
 

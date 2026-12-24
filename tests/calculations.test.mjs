@@ -22,6 +22,7 @@ import { createFlashcard, getDueFlashcards, reviewFlashcard } from '../src/servi
 import { buildTodayPlan, generateStarterTasks } from '../src/services/dailyPlan.js';
 import { calculateBacklogRescuePlan, createBacklogChapter } from '../src/services/backlog.js';
 import { buildOfflineProofQuiz } from '../src/services/proofQuiz.js';
+import { evaluateScientific } from '../src/services/sciCalc.js';
 
 test('SM-2 flashcards schedule next due dates correctly', () => {
   const ref = getTodayISO();
@@ -241,4 +242,12 @@ test('buildOfflineProofQuiz returns 3 valid multiple-choice recall checks', () =
     assert.equal(q.options.length, 4);
     assert.ok(q.answerIndex >= 0 && q.answerIndex <= 3);
   });
+});
+
+test('evaluateScientific handles trig, powers, factorials, roots, and safe errors', () => {
+  assert.equal(evaluateScientific('sin(30) + sqrt(144)', { angleMode: 'DEG' }).value, 12.5);
+  assert.equal(evaluateScientific('2^5 + 4!', { angleMode: 'DEG' }).value, 56);
+  assert.equal(evaluateScientific('log(1000)', { angleMode: 'DEG' }).value, 3);
+  assert.equal(evaluateScientific('ANS * 2', { angleMode: 'DEG', ans: 15 }).value, 30);
+  assert.equal(evaluateScientific('10 / 0').ok, false);
 });

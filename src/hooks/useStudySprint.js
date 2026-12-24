@@ -172,24 +172,6 @@ export function useStudySprint(activeUser = null) {
     [sortedSessions, referenceISO]
   );
 
-  const todayPlan = useMemo(
-    () =>
-      buildTodayPlan({
-        settings,
-        sessions: sortedSessions,
-        tasks,
-        flashcards,
-    backlogChapters,
-    backlogRescuePlan,
-    mistakes,
-        backlogChapters,
-        weakestSubject,
-        alerts,
-        referenceISO,
-      }),
-    [settings, sortedSessions, tasks, flashcards, backlogChapters, weakestSubject, alerts, referenceISO]
-  );
-
   const backlogRescuePlan = useMemo(
     () =>
       calculateBacklogRescuePlan(
@@ -198,6 +180,23 @@ export function useStudySprint(activeUser = null) {
         referenceISO
       ),
     [backlogChapters, settings.dailyStudyMinutes, referenceISO]
+  );
+
+  const todayPlan = useMemo(
+    () =>
+      buildTodayPlan({
+        settings,
+        sessions: sortedSessions,
+        tasks,
+        flashcards,
+        backlogChapters,
+        backlogRescuePlan,
+        mistakes,
+        weakestSubject,
+        alerts,
+        referenceISO,
+      }),
+    [settings, sortedSessions, tasks, flashcards, backlogChapters, backlogRescuePlan, mistakes, weakestSubject, alerts, referenceISO]
   );
 
   const recoveryPlan = useMemo(

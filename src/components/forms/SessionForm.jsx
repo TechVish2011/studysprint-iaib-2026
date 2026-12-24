@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Plus } from 'lucide-react';
+import { ALL_SUBJECT_SUGGESTIONS } from '../../data/studyReferenceData';
 import { getTodayISO } from '../../utils/dates';
 import { validateSessionInput } from '../../utils/validation';
 
@@ -22,6 +23,7 @@ export function SessionForm({
   prefillMinutes = '',
   onSubmit,
   onCancel = null,
+  onAddSubject = null,
   submitLabel = 'Save Study Session',
 }) {
   const buildDefaultState = () => ({
@@ -40,6 +42,8 @@ export function SessionForm({
   const [form, setForm] = useState(buildDefaultState);
   const [errors, setErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState('');
+  const [addingCustom, setAddingCustom] = useState(false);
+  const [customSubject, setCustomSubject] = useState('');
 
   useEffect(() => {
     if (initialValues) {
@@ -68,9 +72,21 @@ export function SessionForm({
   }, [prefillMinutes, initialValues]);
 
   // Ensure selected subject stays valid if subject list updates
-  const subjectOptions = subjects.includes(form.subject) || !form.subject
-    ? subjects
-    : [form.subject, ...subjects];
+  const mergedSubjects = Array.from(new Set([...subjects, ...ALL_SUBJECT_SUGGESTIONS]));
+  const subjectOptions = mergedSubjects.includes(form.subject) || !form.subject
+    ? mergedSubjects
+    : [form.subject, ...mergedSubjects];
+
+  const handleConfirmCustomSubject = () => {
+    const clean = customSubject.trim();
+    if (!clean) return;
+    if (onAddSubject && !subjects.includes(clean)) {
+      onAddSubject(clean);
+    }
+    handleChange('subject', clean);
+    setCustomSubject('');
+    setAddingCustom(false);
+  };
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -150,9 +166,55 @@ export function SessionForm({
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor={editingId ? `edit-subject-${editingId}` : 'session-subject'}>
-            Subject
-          </label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label className="field-label" htmlFor={editingId ? `edit-subject-${editingId}` : 'session-subject'}>
+              Subject
+            </label>
+            {!editingId && (
+              <button
+                type="button"
+                onClick={() => setAddingCustom((v) => !v)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--accent)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3,
+                  padding: 0,
+                }}
+              >
+                <Plus size={12} /> {addingCustom ? 'Cancel' : 'Custom'}
+              </button>
+            )}
+          </div>
+          {addingCustom && (
+            <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+              <input
+                type="text"
+                className="input"
+                placeholder="e.g., Sanskrit, Fine Arts, Robotics"
+                value={customSubject}
+                onChange={(e) => setCustomSubject(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleConfirmCustomSubject();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={handleConfirmCustomSubject}
+              >
+                Add
+              </button>
+            </div>
+          )}
           <select
             id={editingId ? `edit-subject-${editingId}` : 'session-subject'}
             name="subject"

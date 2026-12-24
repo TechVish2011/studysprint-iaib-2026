@@ -21,6 +21,7 @@ import { Settings } from './pages/Settings';
 import { StudyHub } from './pages/StudyHub';
 import { StudyRooms } from './pages/StudyRooms';
 import { StudySessions } from './pages/StudySessions';
+import { StudyToolkit } from './pages/StudyToolkit';
 import { getActiveUser, logoutAccount } from './services/auth';
 import { generateStarterTasks } from './services/dailyPlan';
 import { getStorageKeys } from './services/storage';
@@ -255,6 +256,10 @@ export function App() {
         />
       )}
 
+      {activePage === 'toolkit' && (
+        <StudyToolkit onAddFlashcard={addFlashcard} />
+      )}
+
       {activePage === 'learning' && (
         <MyLearning
           sessions={sessions}
@@ -283,6 +288,7 @@ export function App() {
           sessions={sessions}
           prefillSubject={prefillSubject}
           onAddSession={addSession}
+          onAddSubject={addSubject}
           onEditSession={setEditingSession}
           onRequestDelete={setDeletingSession}
         />

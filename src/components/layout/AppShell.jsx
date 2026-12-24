@@ -3,6 +3,7 @@ import {
   Award,
   BarChart3,
   BookHeart,
+  Calculator,
   Compass,
   Flame,
   HelpCircle,
@@ -31,6 +32,7 @@ const NAV_GROUPS = [
     items: [
       { id: 'overview', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
       { id: 'hub', label: 'Rescue & Doubts', shortLabel: 'Rescue', icon: LifeBuoy },
+      { id: 'toolkit', label: 'Study Toolkit', shortLabel: 'Tools', icon: Calculator },
       { id: 'learning', label: 'My Learning', shortLabel: 'Learn', icon: Compass },
       { id: 'sessions', label: 'Study Sessions', shortLabel: 'Sessions', icon: NotebookPen },
       { id: 'diary', label: 'Diary & Tasks', shortLabel: 'Diary', icon: BookHeart },

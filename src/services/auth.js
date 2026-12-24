@@ -5,7 +5,7 @@ export const ACADEMIC_TRACKS = [
   {
     id: 'school-secondary',
     label: 'Class 9–10 (Boards)',
-    subjects: ['Mathematics', 'Science', 'English', 'Social Science', 'Hindi', 'Artificial Intelligence', 'Other'],
+    subjects: ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'History', 'Geography', 'Political Science / Civics', 'English', 'Hindi', 'Artificial Intelligence', 'Other'],
     defaultGoalHours: 14,
   },
   {
@@ -17,7 +17,7 @@ export const ACADEMIC_TRACKS = [
   {
     id: 'school-senior',
     label: 'Class 11–12 (Senior Secondary)',
-    subjects: ['Physics', 'Chemistry', 'Mathematics', 'Biology', 'Computer Science', 'English', 'Other'],
+    subjects: ['Physics', 'Chemistry', 'Mathematics', 'Biology', 'Computer Science', 'History', 'Geography', 'Economics', 'Accountancy', 'Business Studies', 'English', 'Psychology', 'Other'],
     defaultGoalHours: 20,
   },
   {

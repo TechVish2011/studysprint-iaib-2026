@@ -29,6 +29,7 @@ export function StudySessions({
   sessions,
   prefillSubject,
   onAddSession,
+  onAddSubject,
   onEditSession,
   onRequestDelete,
 }) {
@@ -142,6 +143,7 @@ export function StudySessions({
             prefillSubject={prefillSubject}
             prefillMinutes={appliedMinutes}
             onSubmit={onAddSession}
+          onAddSubject={onAddSubject}
             submitLabel="Save Study Session"
           />
         </div>
