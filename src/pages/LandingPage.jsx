@@ -374,9 +374,11 @@ export function LandingPage({ onAuthSuccess }) {
               </button>
             </form>
 
-            <div className="auth-divider">
-              <span>or</span>
-            </div>
+            {GOOGLE_CLIENT_ID && (
+              <div className="auth-divider">
+                <span>or</span>
+              </div>
+            )}
 
             {GOOGLE_CLIENT_ID ? (
               <div ref={googleBtnRef} style={{ display: 'flex', justifyContent: 'center' }} />

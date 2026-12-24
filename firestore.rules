@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/private/{documentId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /leaderboards/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'school',
+          'weeklyXP',
+          'allTimeXP',
+          'weeklyMinutes',
+          'streakDays'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.school is string
+        && request.resource.data.school.size() <= 50
+        && request.resource.data.weeklyXP is int
+        && request.resource.data.weeklyXP >= 0
+        && request.resource.data.allTimeXP is int
+        && request.resource.data.allTimeXP >= 0
+        && request.resource.data.weeklyMinutes is int
+        && request.resource.data.weeklyMinutes >= 0
+        && request.resource.data.streakDays is int
+        && request.resource.data.streakDays >= 0;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

@@ -3,9 +3,11 @@ import {
   Award,
   BarChart3,
   BookHeart,
+  Calculator,
   Compass,
   Flame,
   LayoutDashboard,
+  LifeBuoy,
   NotebookPen,
   PlayCircle,
   Rocket,
@@ -33,6 +35,8 @@ export function CommandPalette({
   const actions = useMemo(
     () => [
       { id: 'nav-overview', label: 'Go to Overview Command Centre', icon: LayoutDashboard, run: () => onNavigate('overview') },
+      { id: 'nav-hub', label: 'Rescue & Doubts — Backlog Triage & Hinglish Doubt Tutor', icon: LifeBuoy, run: () => onNavigate('hub') },
+      { id: 'nav-toolkit', label: 'Study Toolkit — Scientific Calculator, Formulas & Periodic Table', icon: Calculator, run: () => onNavigate('toolkit') },
       { id: 'nav-learning', label: 'Go to My Learning (AI Bots, Flashcards, What-If)', icon: Compass, run: () => onNavigate('learning') },
       { id: 'nav-sessions', label: 'Log a Study Session / Focus Studio', icon: NotebookPen, run: () => onNavigate('sessions') },
       { id: 'nav-diary', label: 'Open Diary & Kanban Task Manager', icon: BookHeart, run: () => onNavigate('diary') },

@@ -1,11 +1,4 @@
-import { getTodayISO } from '../utils/dates.js';
-import { loadUsers } from './auth.js';
-import { getWeakestSubject, getWeeklyProgress, getSubjectBreakdown } from './calculations.js';
-import { evaluateWeeklyChallenges } from './challenges.js';
-import { evaluateAchievements } from './achievements.js';
-import { calculateStudyStreaks } from './intelligence.js';
-import { calculateSprintScores, getLeagueProgress } from './scoring.js';
-import { loadSessions, loadSettings } from './storage.js';
+import { getLeagueProgress } from './scoring.js';
 
 const AVATAR_PALETTE = ['#4f46e5', '#059669', '#0284c7', '#9333ea', '#d97706', '#db2777'];
 
@@ -29,11 +22,9 @@ export function buildCompetitionStandings({
   allTimeXP,
   weeklyMinutes,
   streakDays,
+  registeredUsers = [],
   mode = 'weekly',
 }) {
-  const referenceISO = getTodayISO();
-  const registeredUsers = loadUsers();
-
   const entries = [];
 
   for (let i = 0; i < registeredUsers.length; i += 1) {
@@ -55,45 +46,17 @@ export function buildCompetitionStandings({
         isCurrentUser: true,
       });
     } else {
-      const { sessions } = loadSessions(usr.id);
-      const { settings } = loadSettings(usr.id);
-      const weekly = getWeeklyProgress(sessions, settings.weeklyGoalHours, referenceISO);
-      const breakdown = getSubjectBreakdown(sessions, settings.subjects, referenceISO);
-      const weakest = getWeakestSubject(breakdown);
-      const ch = evaluateWeeklyChallenges({
-        sessions,
-        weeklyGoalHours: settings.weeklyGoalHours,
-        weakestSubject: weakest,
-        referenceISO,
-      });
-      const completedCh = ch.filter((c) => c.completed).length;
-      const ach = evaluateAchievements({
-        sessions,
-        weeklyGoalHours: settings.weeklyGoalHours,
-        completedChallengesCount: completedCh,
-        referenceISO,
-      });
-      const achXP = ach.filter((a) => a.unlocked).reduce((sum, a) => sum + a.xpReward, 0);
-      const scores = calculateSprintScores({
-        sessions,
-        weeklyGoalHours: settings.weeklyGoalHours,
-        completedChallengesCount: completedCh,
-        unlockedAchievementXP: achXP,
-        referenceISO,
-      });
-      const userStreaks = calculateStudyStreaks(sessions, referenceISO);
-
       entries.push({
         id: usr.id,
-        name: settings.studentName || usr.name,
-        initials: getInitials(settings.studentName || usr.name),
+        name: usr.name || 'Student',
+        initials: getInitials(usr.name),
         avatarColor: AVATAR_PALETTE[i % AVATAR_PALETTE.length],
-        avatarUrl: usr.avatarUrl || '',
-        school: settings.schoolName?.trim() || 'Independent',
-        weeklyXP: scores.weeklyXP,
-        allTimeXP: scores.allTimeXP,
-        weeklyMinutes: weekly.totalMinutes,
-        streakDays: userStreaks.currentStreak,
+        avatarUrl: '',
+        school: usr.school?.trim() || 'Independent',
+        weeklyXP: Number.isFinite(usr.weeklyXP) ? usr.weeklyXP : 0,
+        allTimeXP: Number.isFinite(usr.allTimeXP) ? usr.allTimeXP : 0,
+        weeklyMinutes: Number.isFinite(usr.weeklyMinutes) ? usr.weeklyMinutes : 0,
+        streakDays: Number.isFinite(usr.streakDays) ? usr.streakDays : 0,
         isCurrentUser: false,
       });
     }

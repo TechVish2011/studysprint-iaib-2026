@@ -7,6 +7,8 @@ export function getStorageKeys(userId) {
     settingsKey: `studysprint_settings_${safeId}`,
     diaryKey: `studysprint_diary_${safeId}`,
     tasksKey: `studysprint_tasks_${safeId}`,
+    backlogKey: `studysprint_backlog_${safeId}`,
+    mistakesKey: `studysprint_mistakes_${safeId}`,
   };
 }
 

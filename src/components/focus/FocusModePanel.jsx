@@ -160,8 +160,13 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
     setSecondsLeft(durationMin * 60);
     setShieldActive(true);
     try {
+      const packageIds = [...selectedApps, ...customDomains].filter(
+        (entry) =>
+          typeof entry === 'string' &&
+          /^(com|org|net|in|io|app|tv|me|us|uk)\.[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(entry.trim())
+      );
       window.StudySprintAndroid?.startFocusShield(
-        JSON.stringify([...selectedApps, ...customDomains]),
+        JSON.stringify(packageIds),
         durationMin
       );
     } catch {

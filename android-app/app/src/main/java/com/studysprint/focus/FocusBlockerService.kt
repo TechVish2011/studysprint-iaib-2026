@@ -28,8 +28,9 @@ class FocusBlockerService : AccessibilityService() {
 
     val blocked = prefs.getStringSet("blocked_packages", emptySet()) ?: emptySet()
     if (blocked.contains(pkg)) {
+      performGlobalAction(GLOBAL_ACTION_HOME)
       val launchIntent = Intent(this, MainActivity::class.java).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         putExtra("blocked_app", pkg)
       }
       startActivity(launchIntent)

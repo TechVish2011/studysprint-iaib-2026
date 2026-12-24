@@ -47,8 +47,34 @@ const TOUR_STEPS = [
     ],
   },
   {
+    page: 'hub',
+    title: '5. Rescue & Doubts (Backlog Triage & Hinglish Tutor)',
+    body: 'Convert pending chapters into bite-sized daily rescue missions, upload photos to the 24/7 Hinglish Doubt Tutor (auto-compressed for fast AI replies), and log takeaways in your Mistake Notebook.',
+    buttonsExplained: [
+      'Add Backlog Chapter: Auto-schedules rescue slices by exam urgency and difficulty.',
+      'Upload Photo / Hint 1–3: Gets step-by-step Hinglish or English mentor hints without spoiling the answer.',
+    ],
+  },
+  {
+    page: 'toolkit',
+    title: '6. Study Toolkit (Sci Calc, Formulas & Periodic Table)',
+    body: 'Access a built-in scientific calculator, curated formula sheets, and an interactive 118-element Periodic Table without leaving your focus sprint.',
+    buttonsExplained: [
+      'Tabs: Switch between Scientific Calculator, Formula Sheets, and Periodic Table.',
+    ],
+  },
+  {
+    page: 'overview',
+    title: '7. Proof-of-Study Lock & Cloud Sync',
+    body: 'Complete a timed sprint in TodayPlanCard and pass a quick AI Proof-of-Study quiz to lock in XP. Sign in with Firebase Auth to sync sessions, backlog, mistakes, and flashcards across devices.',
+    buttonsExplained: [
+      'Start Sprint: Launches the timer and Android Focus Shield if installed.',
+      'Settings → Backup / Cloud Sync: Export or import JSON backups anytime.',
+    ],
+  },
+  {
     page: 'leaderboards',
-    title: '5. Real-User Leaderboards & Leagues',
+    title: '8. Real-User Leaderboards & Leagues',
     body: 'Compete fairly using daily-capped XP across Bronze → Master leagues. Rankings reflect real registered accounts on this platform — zero fictional bots.',
     buttonsExplained: [
       'Weekly XP / All-Time XP: Switches between 7-day sprint standings and cumulative league XP.',

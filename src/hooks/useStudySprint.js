@@ -49,6 +49,15 @@ import {
   saveSettings,
   saveTasks,
 } from '../services/storage';
+import {
+  readStudyData,
+  removeLeaderboardEntry,
+  saveLeaderboardEntry,
+  saveStudyData,
+  watchLeaderboard,
+  watchStudyData,
+} from '../services/cloudSync';
+import { db } from '../services/firebase';
 import { getTodayISO } from '../utils/dates';
 
 export function useStudySprint(activeUser = null) {
@@ -67,9 +76,16 @@ export function useStudySprint(activeUser = null) {
     return s.recoveredFromCorruption || st.recoveredFromCorruption;
   });
   const [unlockedToast, setUnlockedToast] = useState(null);
+  const [syncNotice, setSyncNotice] = useState('');
+  const [registeredUsers, setRegisteredUsers] = useState([]);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [localReadyUserId, setLocalReadyUserId] = useState(userId);
+  const lastSyncedDataRef = useRef(null);
+  const localDataReady = localReadyUserId === userId;
 
   // Reload isolated storage whenever the active account changes
   useEffect(() => {
+    setLocalReadyUserId(null);
     const loadedSessions = loadSessions(userId);
     const loadedSettings = loadSettings(userId);
     setSessions(loadedSessions.sessions);
@@ -88,7 +104,109 @@ export function useStudySprint(activeUser = null) {
     setCorruptionNotice(
       loadedSessions.recoveredFromCorruption || loadedSettings.recoveredFromCorruption
     );
+    setLocalReadyUserId(userId);
   }, [userId, activeUser]);
+
+  // Firestore cloud sync when Firebase is configured and user is signed in
+  useEffect(() => {
+    if (!db || !activeUser?.id || !localDataReady) {
+      setCloudReady(false);
+      lastSyncedDataRef.current = null;
+      return undefined;
+    }
+
+    let cancelled = false;
+    let unsubscribeStudy = () => {};
+    let unsubscribeLeaderboard = () => {};
+
+    async function initCloudSync() {
+      try {
+        const remote = await readStudyData(activeUser.id);
+        if (cancelled) return;
+        if (remote) {
+          lastSyncedDataRef.current = remote;
+          if (Array.isArray(remote.sessions)) setSessions(remote.sessions);
+          if (remote.settings && typeof remote.settings === 'object') {
+            setSettings((prev) => ({ ...prev, ...remote.settings }));
+          }
+          if (Array.isArray(remote.diaryEntries)) setDiaryEntries(remote.diaryEntries);
+          if (Array.isArray(remote.tasks)) setTasks(remote.tasks);
+          if (Array.isArray(remote.flashcards)) setFlashcards(remote.flashcards);
+          if (Array.isArray(remote.backlogChapters)) setBacklogChapters(remote.backlogChapters);
+          if (Array.isArray(remote.mistakes)) setMistakes(remote.mistakes);
+        }
+        setSyncNotice('');
+        setCloudReady(true);
+
+        unsubscribeStudy = watchStudyData(
+          activeUser.id,
+          (data) => {
+            if (!data || cancelled) return;
+            lastSyncedDataRef.current = data;
+            if (Array.isArray(data.sessions)) setSessions(data.sessions);
+            if (data.settings && typeof data.settings === 'object') {
+              setSettings((prev) => ({ ...prev, ...data.settings }));
+            }
+            if (Array.isArray(data.diaryEntries)) setDiaryEntries(data.diaryEntries);
+            if (Array.isArray(data.tasks)) setTasks(data.tasks);
+            if (Array.isArray(data.flashcards)) setFlashcards(data.flashcards);
+            if (Array.isArray(data.backlogChapters)) setBacklogChapters(data.backlogChapters);
+            if (Array.isArray(data.mistakes)) setMistakes(data.mistakes);
+          },
+          () => setSyncNotice('Cloud sync paused. Changes are saved locally on this device.')
+        );
+
+        unsubscribeLeaderboard = watchLeaderboard(
+          (entries) => {
+            if (!cancelled) setRegisteredUsers(entries);
+          },
+          () => {}
+        );
+      } catch {
+        if (!cancelled) {
+          setSyncNotice('Offline or cloud unavailable — using local device storage.');
+        }
+      }
+    }
+
+    initCloudSync();
+    return () => {
+      cancelled = true;
+      unsubscribeStudy();
+      unsubscribeLeaderboard();
+    };
+  }, [activeUser?.id, localDataReady]);
+
+  // Persist all study state to Firestore when cloudReady
+  useEffect(() => {
+    if (!db || !activeUser?.id || !cloudReady) return;
+    const payload = {
+      sessions,
+      settings,
+      diaryEntries,
+      tasks,
+      flashcards,
+      backlogChapters,
+      mistakes,
+      updatedAt: new Date().toISOString(),
+    };
+    const timer = setTimeout(() => {
+      saveStudyData(activeUser.id, payload).catch(() => {
+        setSyncNotice('Could not sync latest changes to cloud. Saved locally.');
+      });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [
+    activeUser?.id,
+    cloudReady,
+    sessions,
+    settings,
+    diaryEntries,
+    tasks,
+    flashcards,
+    backlogChapters,
+    mistakes,
+  ]);
 
   useEffect(() => {
     saveSessions(sessions, userId);
@@ -284,6 +402,7 @@ export function useStudySprint(activeUser = null) {
         allTimeXP: sprintScores.allTimeXP,
         weeklyMinutes: weeklyProgress.totalMinutes,
         streakDays: streaks.currentStreak,
+        registeredUsers,
         mode: 'weekly',
       }),
     [
@@ -294,6 +413,7 @@ export function useStudySprint(activeUser = null) {
       sprintScores.allTimeXP,
       weeklyProgress.totalMinutes,
       streaks.currentStreak,
+      registeredUsers,
     ]
   );
 
@@ -307,6 +427,7 @@ export function useStudySprint(activeUser = null) {
         allTimeXP: sprintScores.allTimeXP,
         weeklyMinutes: weeklyProgress.totalMinutes,
         streakDays: streaks.currentStreak,
+        registeredUsers,
         mode: 'alltime',
       }),
     [
@@ -317,8 +438,38 @@ export function useStudySprint(activeUser = null) {
       sprintScores.allTimeXP,
       weeklyProgress.totalMinutes,
       streaks.currentStreak,
+      registeredUsers,
     ]
   );
+
+  // Sync opt-in leaderboard entry to Firestore
+  useEffect(() => {
+    if (!db || !activeUser?.id || !cloudReady) return;
+    if (settings.shareLeaderboard) {
+      saveLeaderboardEntry(activeUser.id, {
+        name: settings.studentName?.trim() || activeUser.name || 'Student',
+        school: settings.schoolName?.trim() || 'Independent',
+        weeklyXP: sprintScores.weeklyXP,
+        allTimeXP: sprintScores.allTimeXP,
+        weeklyMinutes: weeklyProgress.totalMinutes,
+        streakDays: streaks.currentStreak,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    } else {
+      removeLeaderboardEntry(activeUser.id).catch(() => {});
+    }
+  }, [
+    activeUser?.id,
+    activeUser?.name,
+    cloudReady,
+    settings.shareLeaderboard,
+    settings.studentName,
+    settings.schoolName,
+    sprintScores.weeklyXP,
+    sprintScores.allTimeXP,
+    weeklyProgress.totalMinutes,
+    streaks.currentStreak,
+  ]);
 
   const schoolStandings = useMemo(
     () => buildSchoolStandings(weeklyStandings),
@@ -533,6 +684,8 @@ export function useStudySprint(activeUser = null) {
     mistakes,
     corruptionNotice,
     dismissCorruptionNotice,
+    syncNotice,
+    cloudReady,
     unlockedToast,
     dismissUnlockedToast,
     lastSevenDaysSessions,

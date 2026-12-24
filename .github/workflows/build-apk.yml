@@ -3,8 +3,12 @@ name: Build StudySprint Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [master]
     paths:
       - 'android-app/**'
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -21,8 +25,19 @@ jobs:
       - name: Build Debug APK
         working-directory: android-app
         run: gradle assembleDebug
-      - name: Upload StudySprint-FocusShield.apk
+      - name: Copy APK with release name
+        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk StudySprint-FocusShield.apk
+      - name: Upload StudySprint-FocusShield.apk artifact
         uses: actions/upload-artifact@v4
         with:
           name: StudySprint-FocusShield-apk
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: StudySprint-FocusShield.apk
+      - name: Publish/update apk-latest GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: StudySprint Focus Shield APK (Latest)
+          body: Latest automated Android Focus Shield build from `master`.
+          files: StudySprint-FocusShield.apk
+          prerelease: false

@@ -22,7 +22,7 @@ import { StudyHub } from './pages/StudyHub';
 import { StudyRooms } from './pages/StudyRooms';
 import { StudySessions } from './pages/StudySessions';
 import { StudyToolkit } from './pages/StudyToolkit';
-import { getActiveUser, logoutAccount } from './services/auth';
+import { getActiveUser, logoutAccount, subscribeToAuth } from './services/auth';
 import { generateStarterTasks } from './services/dailyPlan';
 import { getStorageKeys } from './services/storage';
 import { getTodayISO } from './utils/dates';
@@ -30,6 +30,13 @@ import { getTodayISO } from './utils/dates';
 export function App() {
   const [activeUser, setActiveUser] = useState(() => getActiveUser());
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToAuth((user) => {
+      setActiveUser(user);
+    });
+    return () => unsubscribe();
+  }, []);
   const [guideOpen, setGuideOpen] = useState(false);
   const [explainMode, setExplainMode] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -378,16 +385,15 @@ export function App() {
           onUpdateExamCountdown={updateExamCountdown}
           onExportBackup={() => {
             const payload = {
-              schemaVersion: 3,
+              schemaVersion: 4,
               exportedAt: new Date().toISOString(),
               settings,
               sessions,
               tasks,
               diaryEntries,
               flashcards,
-    backlogChapters,
-    backlogRescuePlan,
-    mistakes,
+              backlogChapters,
+              mistakes,
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -416,6 +422,12 @@ export function App() {
             }
             if (Array.isArray(payload.flashcards)) {
               window.localStorage.setItem(`studysprint_flashcards_${uid}`, JSON.stringify(payload.flashcards));
+            }
+            if (Array.isArray(payload.backlogChapters)) {
+              window.localStorage.setItem(keys.backlogKey, JSON.stringify(payload.backlogChapters));
+            }
+            if (Array.isArray(payload.mistakes)) {
+              window.localStorage.setItem(keys.mistakesKey, JSON.stringify(payload.mistakes));
             }
             window.location.reload();
             return true;

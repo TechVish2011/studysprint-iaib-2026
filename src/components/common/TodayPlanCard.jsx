@@ -94,6 +94,14 @@ export function TodayPlanCard({
     setSecondsLeft(block.minutes * 60);
     setRunning(true);
     setStage('running');
+    try {
+      window.StudySprintAndroid?.startFocusShield(
+        JSON.stringify(['com.instagram.android', 'com.zhiliaoapp.musically', 'com.google.android.youtube']),
+        block.minutes
+      );
+    } catch {
+      // Standard browser
+    }
   };
 
   const handleCancel = () => {
@@ -101,6 +109,11 @@ export function TodayPlanCard({
     setActiveBlock(null);
     setStage('idle');
     setQuizData(null);
+    try {
+      window.StudySprintAndroid?.stopFocusShield?.();
+    } catch {
+      // Standard browser
+    }
   };
 
   const finalizeSession = (confidence, extraSummary = '') => {

@@ -32,7 +32,7 @@ export function IntroFlow({ onComplete }) {
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const timer = window.setTimeout(() => {
       setStage('tutorial');
-    }, reduced ? 800 : 2100);
+    }, reduced ? 800 : 4200);
     return () => window.clearTimeout(timer);
   }, [stage]);
 
@@ -118,9 +118,9 @@ export function IntroFlow({ onComplete }) {
                   type="button"
                   className="btn btn-ghost"
                   style={{ color: '#cbd5e1', borderColor: 'rgba(148,163,184,0.3)' }}
-                  onClick={onComplete}
+                  onClick={() => setStage('brand')}
                 >
-                  Go to Login
+                  Continue
                 </button>
               </div>
             </div>

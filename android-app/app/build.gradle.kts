@@ -13,6 +13,11 @@ android {
     targetSdk = 34
     versionCode = 1
     versionName = "1.0.0"
+    resValue(
+      "string",
+      "google_web_client_id",
+      project.providers.gradleProperty("googleWebClientId").orElse("").get()
+    )
   }
 
   compileOptions {
@@ -26,4 +31,8 @@ android {
 
 dependencies {
   implementation("androidx.appcompat:appcompat:1.7.0")
+  implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+  implementation("androidx.credentials:credentials:1.5.0")
+  implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+  implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

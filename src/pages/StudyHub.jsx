@@ -46,6 +46,7 @@ export function StudyHub({
   const [dImagePreview, setDImagePreview] = useState('');
   const [dImageBase64, setDImageBase64] = useState('');
   const [dImageMime, setDImageMime] = useState('image/jpeg');
+  const [dError, setDError] = useState('');
   const [dLoading, setDLoading] = useState(false);
   const [dStep, setDStep] = useState(0);
   const [dReplies, setDReplies] = useState([]);
@@ -75,15 +76,47 @@ export function StudyHub({
   const handleImageUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      setDError('Please select a valid image file (JPEG, PNG, or WebP).');
+      return;
+    }
+    setDError('');
     const reader = new FileReader();
+    reader.onerror = () => {
+      setDError('Could not read the selected image file. Please try another photo.');
+    };
     reader.onload = () => {
-      const result = String(reader.result || '');
-      setDImagePreview(result);
-      const commaIdx = result.indexOf(',');
-      if (commaIdx !== -1) {
-        setDImageBase64(result.slice(commaIdx + 1));
-        setDImageMime(file.type || 'image/jpeg');
-      }
+      const dataUrl = String(reader.result || '');
+      const img = new Image();
+      img.onerror = () => {
+        setDError('This image appears to be invalid or corrupted. Please try another photo.');
+      };
+      img.onload = () => {
+        try {
+          const maxDim = 1280;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.78);
+          setDImagePreview(compressed);
+          const commaIdx = compressed.indexOf(',');
+          if (commaIdx !== -1) {
+            setDImageBase64(compressed.slice(commaIdx + 1));
+            setDImageMime('image/jpeg');
+          }
+        } catch {
+          setDError('Could not compress the image. Please try a smaller photo.');
+        }
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -473,6 +506,12 @@ export function StudyHub({
                 />
               </div>
             </div>
+
+            {dError && (
+              <div className="field-error" role="alert" style={{ fontSize: 12.5 }}>
+                {dError}
+              </div>
+            )}
 
             {dImagePreview && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
