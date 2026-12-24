@@ -186,7 +186,17 @@ export default async function handler(req, res) {
     });
 
     if (!response.ok) {
-      return res.status(200).json({ source: 'fallback', reason: `Gemini API ${response.status}` });
+      let detail = '';
+      try {
+        const errJson = await response.json();
+        detail = errJson?.error?.message || '';
+      } catch {
+        // ignore parse error
+      }
+      return res.status(200).json({
+        source: 'fallback',
+        reason: `Gemini API ${response.status}${detail ? `: ${detail.slice(0, 140)}` : ''}`,
+      });
     }
 
     const data = await response.json();
