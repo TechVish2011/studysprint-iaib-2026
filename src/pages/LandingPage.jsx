@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   Award,
   BarChart3,
@@ -13,15 +13,14 @@ import {
   Trophy,
 } from 'lucide-react';
 import {
+  isAuthAvailable,
   loginAccount,
-  loginWithGoogleCredential,
+  loginWithGooglePopup,
   registerAccount,
 } from '../services/auth';
 import { StudySprintLogo } from '../components/common/StudySprintLogo';
 import { IntroFlow } from '../components/landing/IntroFlow';
 import { ParticleBackground } from '../components/landing/ParticleBackground';
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 const FEATURES = [
   {
@@ -70,6 +69,7 @@ export function LandingPage({ onAuthSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [showGoogleSetup, setShowGoogleSetup] = useState(false);
 
@@ -77,64 +77,47 @@ export function LandingPage({ onAuthSuccess }) {
   const [demoGoal, setDemoGoal] = useState('Boards / Finals');
   const [demoMinutes, setDemoMinutes] = useState(45);
 
-  const googleBtnRef = useRef(null);
-
-  useEffect(() => {
-    if (!introDone || !GOOGLE_CLIENT_ID || !googleBtnRef.current) return undefined;
-
-    const initGoogle = () => {
-      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: (response) => {
-          const res = loginWithGoogleCredential(response.credential);
-          if (!res.ok) {
-            setError(res.error);
-            return;
-          }
-          onAuthSuccess(res.user, res.isNew);
-        },
-      });
-      window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: 'outline',
-        size: 'large',
-        width: 320,
-        text: 'continue_with',
-        shape: 'rectangular',
-      });
-    };
-
-    if (window.google?.accounts?.id) {
-      initGoogle();
-      return undefined;
+  const handleGoogleSignIn = async () => {
+    setError('');
+    if (!isAuthAvailable()) {
+      setShowGoogleSetup(true);
+      return;
     }
+    setSubmitting(true);
+    try {
+      const res = await loginWithGooglePopup();
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      onAuthSuccess(res.user, res.isNew);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = initGoogle;
-    document.head.appendChild(script);
-    return undefined;
-  }, [introDone, onAuthSuccess]);
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (authTab === 'signup') {
-      const res = registerAccount({ name, email, password });
-      if (!res.ok) {
-        setError(res.error);
-        return;
+    setSubmitting(true);
+    try {
+      if (authTab === 'signup') {
+        const res = await registerAccount({ name, email, password });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        onAuthSuccess(res.user, true);
+      } else {
+        const res = await loginAccount({ email, password });
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        onAuthSuccess(res.user, false);
       }
-      onAuthSuccess(res.user, true);
-    } else {
-      const res = loginAccount({ email, password });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      onAuthSuccess(res.user, false);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -369,36 +352,36 @@ export function LandingPage({ onAuthSuccess }) {
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: 4 }}>
-                {authTab === 'signup' ? 'Create Account & Personalize' : 'Sign In to Dashboard'}
+              <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: '100%', marginTop: 4 }}>
+                {submitting
+                  ? 'Please wait…'
+                  : authTab === 'signup'
+                    ? 'Create Account & Personalize'
+                    : 'Sign In to Dashboard'}
               </button>
             </form>
 
-            {GOOGLE_CLIENT_ID && (
-              <div className="auth-divider">
-                <span>or</span>
-              </div>
-            )}
+            <div className="auth-divider">
+              <span>or</span>
+            </div>
 
-            {GOOGLE_CLIENT_ID ? (
-              <div ref={googleBtnRef} style={{ display: 'flex', justifyContent: 'center' }} />
-            ) : (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 10,
-                  background: '#ffffff',
-                  color: '#1e293b',
-                  borderColor: '#cbd5e1',
-                  fontWeight: 600,
-                }}
-                onClick={() => setShowGoogleSetup(true)}
-              >
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={submitting}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 10,
+                background: '#ffffff',
+                color: '#1e293b',
+                borderColor: '#cbd5e1',
+                fontWeight: 600,
+              }}
+              onClick={handleGoogleSignIn}
+            >
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                   <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
                   <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
@@ -407,7 +390,6 @@ export function LandingPage({ onAuthSuccess }) {
                 </svg>
                 Continue with Google
               </button>
-            )}
           </div>
         </section>
 
