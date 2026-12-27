@@ -46,6 +46,24 @@ export function saveStudyData(userId, changes, baseline, initialData) {
   });
 }
 
+export function importAndroidFocusSessions(userId, sessions) {
+  const database = requireDatabase();
+  const reference = doc(database, 'users', userId, 'private', 'study-data');
+  return runTransaction(database, async (transaction) => {
+    const snapshot = await transaction.get(reference);
+    const existing = snapshot.data()?.sessions;
+    const current = Array.isArray(existing) ? existing : [];
+    const ids = new Set(current.map((session) => session.id));
+    const additions = sessions.filter((session) => !ids.has(session.id));
+    if (additions.length) {
+      transaction.set(reference, {
+        sessions: [...additions, ...current],
+        updatedAt: new Date().toISOString(),
+      }, { mergeFields: ['sessions', 'updatedAt'] });
+    }
+  });
+}
+
 export function watchLeaderboard(onData, onError) {
   return onSnapshot(
     collection(requireDatabase(), 'leaderboards'),

@@ -24,7 +24,9 @@ import { StudySessions } from './pages/StudySessions';
 import { StudyToolkit } from './pages/StudyToolkit';
 import { getActiveUser, isAuthAvailable, logoutAccount, subscribeToAuth } from './services/auth';
 import { generateStarterTasks } from './services/dailyPlan';
+import { importAndroidFocusSessions } from './services/cloudSync';
 import { getTodayISO } from './utils/dates';
+import { parseAndroidFocusSessions } from './utils/validation';
 
 export function App() {
   const [activeUser, setActiveUser] = useState(() => isAuthAvailable() ? undefined : getActiveUser());
@@ -99,6 +101,7 @@ function StudySprintDashboard({ activeUser, onboardingOpen, shareOnSignup, onOpe
     corruptionNotice,
     dismissCorruptionNotice,
     syncNotice,
+    cloudReady,
     unlockedToast,
     dismissUnlockedToast,
     weeklyProgress,
@@ -155,6 +158,42 @@ function StudySprintDashboard({ activeUser, onboardingOpen, shareOnSignup, onOpe
   const [prefillSubject, setPrefillSubject] = useState('');
   const [editingSession, setEditingSession] = useState(null);
   const [deletingSession, setDeletingSession] = useState(null);
+  const [androidSprints, setAndroidSprints] = useState([]);
+  const [androidSyncBusy, setAndroidSyncBusy] = useState(false);
+  const [androidSyncNotice, setAndroidSyncNotice] = useState('');
+
+  useEffect(() => {
+    const bridge = window.StudySprintSprints;
+    if (!bridge) return undefined;
+    const requestSprints = () => {
+      if (!document.hidden) bridge.postMessage(JSON.stringify({ action: 'list' }));
+    };
+    bridge.onmessage = (event) => setAndroidSprints(parseAndroidFocusSessions(event.data));
+    requestSprints();
+    document.addEventListener('visibilitychange', requestSprints);
+    return () => {
+      bridge.onmessage = null;
+      document.removeEventListener('visibilitychange', requestSprints);
+    };
+  }, []);
+
+  const syncAndroidSprints = async () => {
+    if (!cloudReady || androidSyncBusy || !androidSprints.length) return;
+    setAndroidSyncBusy(true);
+    setAndroidSyncNotice('');
+    try {
+      await importAndroidFocusSessions(activeUser.id, androidSprints);
+      window.StudySprintSprints.postMessage(JSON.stringify({
+        action: 'acknowledge',
+        ids: androidSprints.map((session) => session.id),
+      }));
+      setAndroidSyncNotice('Android focus sessions synced to this account.');
+    } catch {
+      setAndroidSyncNotice('Could not finish syncing. Your Android focus sessions are safe to retry.');
+    } finally {
+      setAndroidSyncBusy(false);
+    }
+  };
 
   const handleLogSubject = (subjectName) => {
     setPrefillSubject(subjectName || '');
@@ -191,6 +230,19 @@ function StudySprintDashboard({ activeUser, onboardingOpen, shareOnSignup, onOpe
       {syncNotice && (
         <div className="banner warning" style={{ marginBottom: 18 }} role="status">
           {syncNotice}
+        </div>
+      )}
+
+      {(androidSprints.length > 0 || androidSyncNotice) && (
+        <div className="banner info" style={{ marginBottom: 18 }}>
+          <div className="banner-main" role="status">
+            {androidSyncNotice || `${androidSprints.length} offline Android focus sessions ready to sync to this account.`}
+          </div>
+          {androidSprints.length > 0 && (
+            <button type="button" className="btn btn-secondary btn-sm" disabled={!cloudReady || androidSyncBusy} onClick={syncAndroidSprints}>
+              {androidSyncBusy ? 'Syncing…' : 'Sync Android sessions'}
+            </button>
+          )}
         </div>
       )}
 
