@@ -441,9 +441,9 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
             <Smartphone size={17} />
           </span>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>StudySprint Android App (System App Blocker)</div>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>StudySprint Android Preview</div>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              Direct Android APK download with native AccessibilityService blocking for YouTube, Instagram &amp; games — plus offline PWA install.
+              Start focus sprints offline, block selected apps with Android Accessibility permission, and sync completed sprints when online.
             </div>
           </div>
         </div>
@@ -460,13 +460,12 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
           </button>
 
           <a
-            href="./downloads/StudySprint-FocusShield.apk"
-            download="StudySprint-FocusShield.apk"
+            href="https://github.com/TechVish2011/studysprint-iaib-2026/releases/download/android-native-preview-1/StudySprint-FocusShield.apk"
             className="btn btn-primary btn-sm"
-            title="Download StudySprint-FocusShield.apk for Android"
+            title="Download the StudySprint Android preview APK"
           >
             <Download size={14} />
-            Download APK
+            Download Android Preview
           </a>
         </div>
       </div>

@@ -201,13 +201,12 @@ export function LandingPage({ onAuthSuccess }) {
                 Watch How-To-Use Video
               </button>
               <a
-                href="./downloads/StudySprint-FocusShield.apk"
-                download="StudySprint-FocusShield.apk"
+                href="https://github.com/TechVish2011/studysprint-iaib-2026/releases/download/android-native-preview-1/StudySprint-FocusShield.apk"
                 className="btn btn-primary"
-                title="Download the StudySprint Focus Shield Android APK"
+                title="Download the StudySprint Android preview APK"
               >
                 <Download size={16} />
-                Download Android APK
+                Download Android Preview
               </a>
             </div>
 

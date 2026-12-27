@@ -27,7 +27,7 @@ StudySprint is a browser-first, offline-capable Student Learning OS combining ro
 
 ## Direct Android APK & Media Suite
 
-- **Direct Android APK Download:** [`public/downloads/StudySprint-FocusShield.apk`](public/downloads/StudySprint-FocusShield.apk) (`3.17 MB`, compiled via GitHub Actions with `AccessibilityService` app blocking for Instagram, YouTube, WhatsApp & games).
+- **Android Preview:** [Download the APK](https://github.com/TechVish2011/studysprint-iaib-2026/releases/download/android-native-preview-1/StudySprint-FocusShield.apk). It includes the offline Focus Shield and can sync completed sprints to your StudySprint account when online.
 - **Flagship 2m 48s Student Hook Video:** [`output/studysprint-showcase.mp4`](output/studysprint-showcase.mp4) (`167.95s`, real screenshots, 0.00ms A/V drift, ambient music + narration).
 - **Focus Shield & Android App Ad:** [`output/studysprint-focus-ad.mp4`](output/studysprint-focus-ad.mp4) (`29.52s`, real Focus Shield + Android mobile captures).
 - **Learning OS Demo Ad:** [`output/studysprint-learning-os-demo.mp4`](output/studysprint-learning-os-demo.mp4) (`34.29s`, real Dashboard/AI Bots/Analytics/Leagues captures).
@@ -86,7 +86,7 @@ npx playwright test
 
 The native Android app blocker source lives in `android-app/`. Because it uses Android's `AccessibilityService` + Gradle:
 - Trigger the **Build StudySprint Android APK** workflow in GitHub Actions (`.github/workflows/build-apk.yml`), or open `android-app/` in Android Studio and run **Build → Build APK(s)**.
-- Place the compiled APK at `public/downloads/StudySprint-FocusShield.apk` to enable 1-click APK downloads directly from the StudySprint Focus Shield panel.
+- The website links to the published GitHub release asset. Update the download links when publishing a replacement APK.
 
 ---
 
