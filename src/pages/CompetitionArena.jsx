@@ -17,7 +17,7 @@ export function CompetitionArena({
           <div className="page-eyebrow">Compete &amp; Progress</div>
           <h1 className="page-title">Competition Arena</h1>
           <p className="page-description">
-            Ranked leagues, fair capped XP mechanics, and live standings across registered student accounts.
+            Ranked leagues, capped XP, and live standings for students who choose to share their scores.
           </p>
         </div>
         <div className="header-actions">

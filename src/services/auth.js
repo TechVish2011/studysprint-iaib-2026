@@ -149,7 +149,7 @@ function migrateLegacyData(user) {
 function toStudySprintUser(user) {
   return {
     id: user.uid,
-    name: user.displayName || user.email?.split('@')[0] || 'Student',
+    name: user.displayName || 'Student',
     email: user.email || '',
     provider: user.providerData?.[0]?.providerId || 'password',
     avatarUrl: user.photoURL || '',

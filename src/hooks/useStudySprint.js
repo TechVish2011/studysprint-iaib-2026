@@ -23,7 +23,7 @@ import {
   loadMistakes,
   saveMistakes,
 } from '../services/doubtTutor';
-import { buildCompetitionStandings, buildSchoolStandings } from '../services/competition';
+import { buildCompetitionStandings, buildLeaderboardEntry, buildSchoolStandings } from '../services/competition';
 import {
   calculateStudyStreaks,
   calculateWeekOverWeek,
@@ -40,173 +40,155 @@ import {
   createSessionId,
   DEFAULT_SETTINGS,
   DEFAULT_SUBJECTS,
+  getStudyDataChanges,
   loadDiaryEntries,
+  loadPendingStudySync,
   loadSessions,
   loadSettings,
   loadTasks,
+  reconcileStudyData,
   saveDiaryEntries,
+  savePendingStudySync,
   saveSessions,
   saveSettings,
   saveTasks,
 } from '../services/storage';
 import {
-  readStudyData,
   removeLeaderboardEntry,
   saveLeaderboardEntry,
   saveStudyData,
+  updateLeaderboardEntry,
   watchLeaderboard,
   watchStudyData,
 } from '../services/cloudSync';
 import { db } from '../services/firebase';
 import { getTodayISO } from '../utils/dates';
 
-export function useStudySprint(activeUser = null) {
-  const userId = activeUser?.id || 'default';
-
-  const [sessions, setSessions] = useState(() => loadSessions(userId).sessions);
-  const [settings, setSettings] = useState(() => loadSettings(userId).settings);
-  const [diaryEntries, setDiaryEntries] = useState(() => loadDiaryEntries(userId));
-  const [tasks, setTasks] = useState(() => loadTasks(userId));
-  const [flashcards, setFlashcards] = useState(() => loadFlashcards(userId));
-  const [backlogChapters, setBacklogChapters] = useState(() => loadBacklog(userId));
-  const [mistakes, setMistakes] = useState(() => loadMistakes(userId));
-  const [corruptionNotice, setCorruptionNotice] = useState(() => {
-    const s = loadSessions(userId);
-    const st = loadSettings(userId);
-    return s.recoveredFromCorruption || st.recoveredFromCorruption;
+function updateField(setStudy, field, update) {
+  setStudy((state) => {
+    const previous = state.data[field];
+    const value = typeof update === 'function' ? update(previous) : update;
+    return value === previous ? state : { ...state, data: { ...state.data, [field]: value } };
   });
+}
+
+export function useStudySprint(activeUser, shareOnSignup) {
+  const userId = activeUser.id;
+
+  const [initialState] = useState(() => {
+    const storedSessions = loadSessions(userId);
+    const storedSettings = loadSettings(userId);
+    const { studentName } = storedSettings.settings;
+    const data = {
+      sessions: storedSessions.sessions,
+      settings: {
+        ...storedSettings.settings,
+        studentName: studentName === DEFAULT_SETTINGS.studentName ? activeUser.name || studentName : studentName,
+      },
+      diaryEntries: loadDiaryEntries(userId),
+      tasks: loadTasks(userId),
+      flashcards: loadFlashcards(userId),
+      backlogChapters: loadBacklog(userId),
+      mistakes: loadMistakes(userId),
+    };
+    const pendingFields = loadPendingStudySync(userId);
+    return {
+      data,
+      baseline: Object.fromEntries(Object.entries(data).filter(([field]) => !pendingFields.includes(field))),
+      cloudReady: false,
+      recoveredFromCorruption: storedSessions.recoveredFromCorruption || storedSettings.recoveredFromCorruption,
+    };
+  });
+  const [study, setStudy] = useState(initialState);
+  const { sessions, settings, diaryEntries, tasks, flashcards, backlogChapters, mistakes } = study.data;
+  const [corruptionNotice, setCorruptionNotice] = useState(initialState.recoveredFromCorruption);
   const [unlockedToast, setUnlockedToast] = useState(null);
   const [syncNotice, setSyncNotice] = useState('');
-  const [registeredUsers, setRegisteredUsers] = useState([]);
-  const [cloudReady, setCloudReady] = useState(false);
-  const [localReadyUserId, setLocalReadyUserId] = useState(userId);
-  const lastSyncedDataRef = useRef(null);
-  const localDataReady = localReadyUserId === userId;
+  const [leaderboard, setLeaderboard] = useState({ entries: [], status: db ? 'loading' : 'unavailable' });
+  const [sharingBusy, setSharingBusy] = useState(false);
+  const [sharingError, setSharingError] = useState('');
+  const [connected, setConnected] = useState(false);
+  const listenerRef = useRef(null);
+  const writeRef = useRef(null);
+  const failedWriteRef = useRef(null);
+  const changes = useMemo(() => getStudyDataChanges(study), [study]);
+  const cloudReady = study.cloudReady && connected;
+  const accountName = activeUser.name;
 
-  // Reload isolated storage whenever the active account changes
   useEffect(() => {
-    setLocalReadyUserId(null);
-    const loadedSessions = loadSessions(userId);
-    const loadedSettings = loadSettings(userId);
-    setSessions(loadedSessions.sessions);
-    setDiaryEntries(loadDiaryEntries(userId));
-    setTasks(loadTasks(userId));
-    setFlashcards(loadFlashcards(userId));
-    setBacklogChapters(loadBacklog(userId));
-    setMistakes(loadMistakes(userId));
-    setSettings((prev) => ({
-      ...loadedSettings.settings,
-      studentName:
-        activeUser && activeUser.name
-          ? activeUser.name
-          : loadedSettings.settings.studentName || prev.studentName,
-    }));
-    setCorruptionNotice(
-      loadedSessions.recoveredFromCorruption || loadedSettings.recoveredFromCorruption
-    );
-    setLocalReadyUserId(userId);
-  }, [userId, activeUser]);
+    if (!accountName || accountName === DEFAULT_SETTINGS.studentName) return;
+    updateField(setStudy, 'settings', (previous) => previous.studentName === DEFAULT_SETTINGS.studentName
+      ? { ...previous, studentName: accountName }
+      : previous);
+  }, [accountName]);
 
-  // Firestore cloud sync when Firebase is configured and user is signed in
   useEffect(() => {
-    if (!db || !activeUser?.id || !localDataReady) {
-      setCloudReady(false);
-      lastSyncedDataRef.current = null;
-      return undefined;
-    }
-
-    let cancelled = false;
-    let unsubscribeStudy = () => {};
-    let unsubscribeLeaderboard = () => {};
-
-    async function initCloudSync() {
-      try {
-        const remote = await readStudyData(activeUser.id);
-        if (cancelled) return;
-        if (remote) {
-          lastSyncedDataRef.current = remote;
-          if (Array.isArray(remote.sessions)) setSessions(remote.sessions);
-          if (remote.settings && typeof remote.settings === 'object') {
-            setSettings((prev) => ({ ...prev, ...remote.settings }));
-          }
-          if (Array.isArray(remote.diaryEntries)) setDiaryEntries(remote.diaryEntries);
-          if (Array.isArray(remote.tasks)) setTasks(remote.tasks);
-          if (Array.isArray(remote.flashcards)) setFlashcards(remote.flashcards);
-          if (Array.isArray(remote.backlogChapters)) setBacklogChapters(remote.backlogChapters);
-          if (Array.isArray(remote.mistakes)) setMistakes(remote.mistakes);
-        }
-        setSyncNotice('');
-        setCloudReady(true);
-
-        unsubscribeStudy = watchStudyData(
-          activeUser.id,
-          (data) => {
-            if (!data || cancelled) return;
-            lastSyncedDataRef.current = data;
-            if (Array.isArray(data.sessions)) setSessions(data.sessions);
-            if (data.settings && typeof data.settings === 'object') {
-              setSettings((prev) => ({ ...prev, ...data.settings }));
-            }
-            if (Array.isArray(data.diaryEntries)) setDiaryEntries(data.diaryEntries);
-            if (Array.isArray(data.tasks)) setTasks(data.tasks);
-            if (Array.isArray(data.flashcards)) setFlashcards(data.flashcards);
-            if (Array.isArray(data.backlogChapters)) setBacklogChapters(data.backlogChapters);
-            if (Array.isArray(data.mistakes)) setMistakes(data.mistakes);
-          },
-          () => setSyncNotice('Cloud sync paused. Changes are saved locally on this device.')
-        );
-
-        unsubscribeLeaderboard = watchLeaderboard(
-          (entries) => {
-            if (!cancelled) setRegisteredUsers(entries);
-          },
-          () => {}
-        );
-      } catch {
-        if (!cancelled) {
-          setSyncNotice('Offline or cloud unavailable — using local device storage.');
-        }
+    if (!db) return undefined;
+    const listener = {};
+    listenerRef.current = listener;
+    const stopStudy = watchStudyData(userId, (remote) => {
+      if (listenerRef.current !== listener) return;
+      setConnected(remote !== undefined);
+      if (remote === undefined) {
+        failedWriteRef.current = null;
+        setSyncNotice('Cloud sync is offline. Changes are saved on this device.');
+        return;
       }
-    }
-
-    initCloudSync();
+      if (!failedWriteRef.current) setSyncNotice('');
+      if (writeRef.current) writeRef.current.remote = remote;
+      else setStudy((state) => reconcileStudyData(state, remote));
+    }, () => {
+      setConnected(false);
+      setSyncNotice('Cloud sync paused. Changes are saved on this device.');
+    });
+    const stopLeaderboard = watchLeaderboard((entries) => {
+      if (listenerRef.current !== listener) return;
+      if (entries) setLeaderboard({ entries, status: 'ready' });
+      else setLeaderboard((previous) => ({ ...previous, status: 'offline' }));
+    }, () => {
+      if (listenerRef.current === listener) setLeaderboard({ entries: [], status: 'unavailable' });
+    });
     return () => {
-      cancelled = true;
-      unsubscribeStudy();
-      unsubscribeLeaderboard();
+      listenerRef.current = null;
+      writeRef.current = null;
+      failedWriteRef.current = null;
+      stopStudy();
+      stopLeaderboard();
     };
-  }, [activeUser?.id, localDataReady]);
+  }, [userId]);
 
-  // Persist all study state to Firestore when cloudReady
   useEffect(() => {
-    if (!db || !activeUser?.id || !cloudReady) return;
-    const payload = {
-      sessions,
-      settings,
-      diaryEntries,
-      tasks,
-      flashcards,
-      backlogChapters,
-      mistakes,
-      updatedAt: new Date().toISOString(),
-    };
-    const timer = setTimeout(() => {
-      saveStudyData(activeUser.id, payload).catch(() => {
-        setSyncNotice('Could not sync latest changes to cloud. Saved locally.');
+    const fields = Object.keys(changes);
+    const failed = failedWriteRef.current;
+    if (!cloudReady || writeRef.current || (!fields.length && !study.bootstrapping) || (
+      failed && fields.length === Object.keys(failed).length && fields.every((field) => changes[field] === failed[field])
+    )) return undefined;
+    const timer = setTimeout(async () => {
+      const write = {};
+      writeRef.current = write;
+      let committed;
+      try {
+        committed = await saveStudyData(userId, changes, study.baseline, study.bootstrapping ? study.data : null);
+      } catch {
+        committed = undefined;
+      }
+      if (writeRef.current !== write) return;
+      writeRef.current = null;
+      failedWriteRef.current = committed ? null : changes;
+      if (!committed) setSyncNotice('Could not sync latest changes to cloud. Saved locally.');
+      else if (failed) setSyncNotice('');
+      setStudy((state) => {
+        const next = committed
+          ? { ...state, baseline: { ...state.baseline, ...changes } }
+          : { ...state };
+        const remote = write.remote && (!committed || write.remote.updatedAt >= committed.updatedAt)
+          ? write.remote : committed;
+        if (remote) return reconcileStudyData(next, remote);
+        return write.remote === null ? reconcileStudyData(next, null) : next;
       });
     }, 400);
     return () => clearTimeout(timer);
-  }, [
-    activeUser?.id,
-    cloudReady,
-    sessions,
-    settings,
-    diaryEntries,
-    tasks,
-    flashcards,
-    backlogChapters,
-    mistakes,
-  ]);
+  }, [userId, cloudReady, changes, study.baseline, study.bootstrapping, study.data]);
 
   useEffect(() => {
     saveSessions(sessions, userId);
@@ -235,6 +217,10 @@ export function useStudySprint(activeUser = null) {
   useEffect(() => {
     saveMistakes(mistakes, userId);
   }, [mistakes, userId]);
+
+  useEffect(() => {
+    if (db) savePendingStudySync(userId, Object.keys(changes));
+  }, [changes, userId]);
 
   const referenceISO = getTodayISO();
 
@@ -392,84 +378,54 @@ export function useStudySprint(activeUser = null) {
     ]
   );
 
-  const weeklyStandings = useMemo(
-    () =>
-      buildCompetitionStandings({
-        activeUser,
-        studentName: settings.studentName,
-        schoolName: settings.schoolName,
-        weeklyXP: sprintScores.weeklyXP,
-        allTimeXP: sprintScores.allTimeXP,
-        weeklyMinutes: weeklyProgress.totalMinutes,
-        streakDays: streaks.currentStreak,
-        registeredUsers,
-        mode: 'weekly',
-      }),
-    [
-      activeUser,
-      settings.studentName,
-      settings.schoolName,
-      sprintScores.weeklyXP,
-      sprintScores.allTimeXP,
-      weeklyProgress.totalMinutes,
-      streaks.currentStreak,
-      registeredUsers,
-    ]
-  );
-
+  const { entries, status: leaderboardStatus } = leaderboard;
+  const weeklyStandings = useMemo(() => buildCompetitionStandings({ userId, entries }), [userId, entries]);
   const allTimeStandings = useMemo(
-    () =>
-      buildCompetitionStandings({
-        activeUser,
-        studentName: settings.studentName,
-        schoolName: settings.schoolName,
-        weeklyXP: sprintScores.weeklyXP,
-        allTimeXP: sprintScores.allTimeXP,
-        weeklyMinutes: weeklyProgress.totalMinutes,
-        streakDays: streaks.currentStreak,
-        registeredUsers,
-        mode: 'alltime',
-      }),
-    [
-      activeUser,
-      settings.studentName,
-      settings.schoolName,
-      sprintScores.weeklyXP,
-      sprintScores.allTimeXP,
-      weeklyProgress.totalMinutes,
-      streaks.currentStreak,
-      registeredUsers,
-    ]
+    () => buildCompetitionStandings({ userId, entries, mode: 'alltime' }),
+    [userId, entries]
   );
+  const publishedEntry = entries.find((entry) => entry.id === userId);
+  const profileName = settings.studentName?.trim() || activeUser.name;
+  const leaderboardEntry = useMemo(() => buildLeaderboardEntry({
+    name: profileName,
+    school: settings.schoolName,
+    weeklyXP: sprintScores.weeklyXP,
+    allTimeXP: sprintScores.allTimeXP,
+    weeklyMinutes: weeklyProgress.totalMinutes,
+    streakDays: streaks.currentStreak,
+  }), [profileName, settings.schoolName, sprintScores.weeklyXP, sprintScores.allTimeXP, weeklyProgress.totalMinutes, streaks.currentStreak]);
+  const leaderboardReady = leaderboardStatus === 'ready';
+  const canPublish = leaderboardReady && cloudReady && !study.bootstrapping && !changes.sessions && !changes.settings;
 
-  // Sync opt-in leaderboard entry to Firestore
-  useEffect(() => {
-    if (!db || !activeUser?.id || !cloudReady) return;
-    if (settings.shareLeaderboard) {
-      saveLeaderboardEntry(activeUser.id, {
-        name: settings.studentName?.trim() || activeUser.name || 'Student',
-        school: settings.schoolName?.trim() || 'Independent',
-        weeklyXP: sprintScores.weeklyXP,
-        allTimeXP: sprintScores.allTimeXP,
-        weeklyMinutes: weeklyProgress.totalMinutes,
-        streakDays: streaks.currentStreak,
-        updatedAt: new Date().toISOString(),
-      }).catch(() => {});
-    } else {
-      removeLeaderboardEntry(activeUser.id).catch(() => {});
+  const signupSharingAttempted = useRef(false);
+  const setLeaderboardSharing = useCallback(async (share) => {
+    if (sharingBusy || !leaderboardReady || (share && !canPublish)) return;
+    setSharingBusy(true);
+    setSharingError('');
+    try {
+      if (share) await saveLeaderboardEntry(userId, leaderboardEntry);
+      else await removeLeaderboardEntry(userId);
+    } catch {
+      setSharingError(share ? 'Could not share your profile. Try again.' : 'Could not remove your profile. It may still be visible; try again.');
+    } finally {
+      setSharingBusy(false);
     }
-  }, [
-    activeUser?.id,
-    activeUser?.name,
-    cloudReady,
-    settings.shareLeaderboard,
-    settings.studentName,
-    settings.schoolName,
-    sprintScores.weeklyXP,
-    sprintScores.allTimeXP,
-    weeklyProgress.totalMinutes,
-    streaks.currentStreak,
-  ]);
+  }, [sharingBusy, leaderboardReady, canPublish, userId, leaderboardEntry]);
+
+  useEffect(() => {
+    if (!shareOnSignup || !canPublish || sharingBusy || signupSharingAttempted.current) return;
+    signupSharingAttempted.current = true;
+    if (!publishedEntry) void setLeaderboardSharing(true);
+  }, [shareOnSignup, canPublish, sharingBusy, publishedEntry, setLeaderboardSharing]);
+
+  useEffect(() => {
+    if (!canPublish || sharingBusy || !publishedEntry || !Object.entries(leaderboardEntry).some(
+      ([field, value]) => publishedEntry[field] !== value
+    )) return;
+    updateLeaderboardEntry(userId, leaderboardEntry).catch((error) => {
+      if (error?.code !== 'not-found') setSharingError('Could not refresh your shared score.');
+    });
+  }, [canPublish, sharingBusy, publishedEntry, leaderboardEntry, userId]);
 
   const schoolStandings = useMemo(
     () => buildSchoolStandings(weeklyStandings),
@@ -484,13 +440,15 @@ export function useStudySprint(activeUser = null) {
       createdAt: now,
       updatedAt: now,
     };
-    setSessions((prev) => sortSessionsNewestFirst([newSession, ...prev]));
+    updateField(setStudy, 'sessions',
+ (prev) => sortSessionsNewestFirst([newSession, ...prev]));
     return newSession;
   }, []);
 
   const updateSession = useCallback((id, cleanedInput) => {
     const now = new Date().toISOString();
-    setSessions((prev) =>
+    updateField(setStudy, 'sessions',
+ (prev) =>
       sortSessionsNewestFirst(
         prev.map((session) =>
           session.id === id
@@ -506,46 +464,47 @@ export function useStudySprint(activeUser = null) {
   }, []);
 
   const deleteSession = useCallback((id) => {
-    setSessions((prev) => prev.filter((session) => session.id !== id));
+    updateField(setStudy, 'sessions',
+ (prev) => prev.filter((session) => session.id !== id));
   }, []);
 
   const updateWeeklyGoal = useCallback((weeklyGoalHours) => {
-    setSettings((prev) => ({
+    updateField(setStudy, 'settings', (prev) => ({
       ...prev,
       weeklyGoalHours,
     }));
   }, []);
 
   const updateProfile = useCallback((profilePatch) => {
-    setSettings((prev) => ({
+    updateField(setStudy, 'settings', (prev) => ({
       ...prev,
       ...profilePatch,
     }));
   }, []);
 
   const addSubject = useCallback((subjectName) => {
-    setSettings((prev) => ({
+    updateField(setStudy, 'settings', (prev) => ({
       ...prev,
       subjects: [...prev.subjects, subjectName],
     }));
   }, []);
 
   const removeSubject = useCallback((subjectName) => {
-    setSettings((prev) => ({
+    updateField(setStudy, 'settings', (prev) => ({
       ...prev,
       subjects: prev.subjects.filter((s) => s !== subjectName),
     }));
   }, []);
 
   const resetSubjects = useCallback(() => {
-    setSettings((prev) => ({
+    updateField(setStudy, 'settings', (prev) => ({
       ...prev,
       subjects: [...DEFAULT_SUBJECTS],
     }));
   }, []);
 
   const updateExamCountdown = useCallback((examCountdown) => {
-    setSettings((prev) => ({
+    updateField(setStudy, 'settings', (prev) => ({
       ...prev,
       examCountdown,
     }));
@@ -558,17 +517,20 @@ export function useStudySprint(activeUser = null) {
       completed: false,
       createdAt: new Date().toISOString(),
     };
-    setTasks((prev) => [newTask, ...prev]);
+    updateField(setStudy, 'tasks',
+ (prev) => [newTask, ...prev]);
   }, []);
 
   const toggleTask = useCallback((id) => {
-    setTasks((prev) =>
+    updateField(setStudy, 'tasks',
+ (prev) =>
       prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
     );
   }, []);
 
   const deleteTask = useCallback((id) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+    updateField(setStudy, 'tasks',
+ (prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const addDiaryEntry = useCallback((entryInput) => {
@@ -577,30 +539,34 @@ export function useStudySprint(activeUser = null) {
       ...entryInput,
       createdAt: new Date().toISOString(),
     };
-    setDiaryEntries((prev) => [newEntry, ...prev]);
+    updateField(setStudy, 'diaryEntries', (prev) => [newEntry, ...prev]);
   }, []);
 
   const deleteDiaryEntry = useCallback((id) => {
-    setDiaryEntries((prev) => prev.filter((e) => e.id !== id));
+    updateField(setStudy, 'diaryEntries', (prev) => prev.filter((e) => e.id !== id));
   }, []);
 
   const addFlashcard = useCallback((cardInput) => {
     const card = createFlashcard(cardInput);
-    setFlashcards((prev) => [card, ...prev]);
+    updateField(setStudy, 'flashcards',
+ (prev) => [card, ...prev]);
   }, []);
 
   const reviewFlashcardById = useCallback((id, quality) => {
-    setFlashcards((prev) =>
+    updateField(setStudy, 'flashcards',
+ (prev) =>
       prev.map((c) => (c.id === id ? reviewFlashcard(c, quality) : c))
     );
   }, []);
 
   const deleteFlashcard = useCallback((id) => {
-    setFlashcards((prev) => prev.filter((c) => c.id !== id));
+    updateField(setStudy, 'flashcards',
+ (prev) => prev.filter((c) => c.id !== id));
   }, []);
 
   const updateTaskStatus = useCallback((id, status) => {
-    setTasks((prev) =>
+    updateField(setStudy, 'tasks',
+ (prev) =>
       prev.map((t) =>
         t.id === id ? { ...t, status, completed: status === 'done' } : t
       )
@@ -609,17 +575,20 @@ export function useStudySprint(activeUser = null) {
 
   const addBacklogChapter = useCallback((input) => {
     const item = createBacklogChapter(input);
-    setBacklogChapters((prev) => [item, ...prev]);
+    updateField(setStudy, 'backlogChapters',
+ (prev) => [item, ...prev]);
   }, []);
 
   const toggleBacklogChapter = useCallback((id) => {
-    setBacklogChapters((prev) =>
+    updateField(setStudy, 'backlogChapters',
+ (prev) =>
       prev.map((item) => (item.id === id ? { ...item, cleared: !item.cleared } : item))
     );
   }, []);
 
   const logBacklogProgress = useCallback((id, minutesAdded) => {
-    setBacklogChapters((prev) =>
+    updateField(setStudy, 'backlogChapters',
+ (prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
         const nextDone = (item.completedMinutes || 0) + Math.max(0, Math.round(minutesAdded || 0));
@@ -633,36 +602,26 @@ export function useStudySprint(activeUser = null) {
   }, []);
 
   const deleteBacklogChapter = useCallback((id) => {
-    setBacklogChapters((prev) => prev.filter((item) => item.id !== id));
+    updateField(setStudy, 'backlogChapters',
+ (prev) => prev.filter((item) => item.id !== id));
   }, []);
 
   const addMistake = useCallback((input) => {
     const entry = createMistakeEntry(input);
-    setMistakes((prev) => [entry, ...prev]);
+    updateField(setStudy, 'mistakes',
+ (prev) => [entry, ...prev]);
   }, []);
 
   const toggleMistakeMastered = useCallback((id) => {
-    setMistakes((prev) =>
+    updateField(setStudy, 'mistakes',
+ (prev) =>
       prev.map((m) => (m.id === id ? { ...m, mastered: !m.mastered } : m))
     );
   }, []);
 
   const deleteMistake = useCallback((id) => {
-    setMistakes((prev) => prev.filter((m) => m.id !== id));
-  }, []);
-
-  const clearAllData = useCallback(() => {
-    setSessions([]);
-    setDiaryEntries([]);
-    setTasks([]);
-    setFlashcards([]);
-    setBacklogChapters([]);
-    setMistakes([]);
-    setSettings({
-      ...DEFAULT_SETTINGS,
-      subjects: [...DEFAULT_SUBJECTS],
-    });
-    setCorruptionNotice(false);
+    updateField(setStudy, 'mistakes',
+ (prev) => prev.filter((m) => m.id !== id));
   }, []);
 
   const dismissCorruptionNotice = useCallback(() => {
@@ -706,6 +665,12 @@ export function useStudySprint(activeUser = null) {
     weeklyStandings,
     allTimeStandings,
     schoolStandings,
+    leaderboardStatus,
+    sharingLeaderboard: Boolean(publishedEntry),
+    canPublish,
+    sharingBusy,
+    sharingError,
+    setLeaderboardSharing,
     addSession,
     updateSession,
     deleteSession,
@@ -731,6 +696,5 @@ export function useStudySprint(activeUser = null) {
     addMistake,
     toggleMistakeMastered,
     deleteMistake,
-    clearAllData,
   };
 }

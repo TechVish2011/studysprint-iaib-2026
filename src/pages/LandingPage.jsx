@@ -68,6 +68,7 @@ export function LandingPage({ onAuthSuccess }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [shareOnSignup, setShareOnSignup] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showVideoModal, setShowVideoModal] = useState(false);
@@ -90,7 +91,7 @@ export function LandingPage({ onAuthSuccess }) {
         setError(res.error);
         return;
       }
-      onAuthSuccess(res.user, res.isNew);
+      onAuthSuccess(res.user, res.isNew, shareOnSignup);
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +108,7 @@ export function LandingPage({ onAuthSuccess }) {
           setError(res.error);
           return;
         }
-        onAuthSuccess(res.user, true);
+        onAuthSuccess(res.user, true, shareOnSignup);
       } else {
         const res = await loginAccount({ email, password });
         if (!res.ok) {
@@ -308,13 +309,13 @@ export function LandingPage({ onAuthSuccess }) {
               {authTab === 'signup' && (
                 <div className="field">
                   <label className="field-label" htmlFor="landing-name">
-                    Full Name
+                    Display name (a nickname is fine)
                   </label>
                   <input
                     id="landing-name"
                     type="text"
                     className="input"
-                    placeholder="e.g., Vishnu Sharma"
+                    placeholder="e.g., StudyFox"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -352,7 +353,23 @@ export function LandingPage({ onAuthSuccess }) {
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: '100%', marginTop: 4 }}>
+               <div className="field">
+                 <label className="field-label">
+                   <input
+                     type="checkbox"
+                     checked={shareOnSignup}
+                     onChange={(event) => setShareOnSignup(event.target.checked)}
+                     disabled={submitting}
+                     aria-describedby="signup-leaderboard-description"
+                   />{' '}
+                   Share on the leaderboard for new accounts
+                 </label>
+                 <span id="signup-leaderboard-description" className="field-hint">
+                   Signed-in students can see your display name, school if added, XP, study minutes, and streak. Email and private study records aren’t shared. Uncheck to stay private or change this later in Settings.
+                 </span>
+               </div>
+
+               <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: '100%', marginTop: 4 }}>
                 {submitting
                   ? 'Please wait…'
                   : authTab === 'signup'

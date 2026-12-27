@@ -2,11 +2,13 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocFromServer,
   onSnapshot,
+  runTransaction,
   setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { mergeStudyDataChanges } from './storage';
 
 function requireDatabase() {
   if (!db) {
@@ -15,32 +17,44 @@ function requireDatabase() {
   return db;
 }
 
-export async function readStudyData(userId) {
-  const snapshot = await getDocFromServer(
-    doc(requireDatabase(), 'users', userId, 'private', 'study-data')
-  );
-  return snapshot.exists() ? snapshot.data() : null;
-}
-
 export function watchStudyData(userId, onData, onError) {
   return onSnapshot(
     doc(requireDatabase(), 'users', userId, 'private', 'study-data'),
+    { includeMetadataChanges: true },
     (snapshot) => {
-      if (snapshot.exists()) onData(snapshot.data());
+      if (snapshot.metadata.fromCache) {
+        onData(undefined);
+      } else if (!snapshot.metadata.hasPendingWrites) {
+        onData(snapshot.exists() ? snapshot.data() : null);
+      }
     },
     onError
   );
 }
 
-export function saveStudyData(userId, data) {
-  return setDoc(doc(requireDatabase(), 'users', userId, 'private', 'study-data'), data);
+export function saveStudyData(userId, changes, baseline, initialData) {
+  const database = requireDatabase();
+  const reference = doc(database, 'users', userId, 'private', 'study-data');
+  return runTransaction(database, async (transaction) => {
+    const snapshot = await transaction.get(reference);
+    const current = snapshot.data() || {};
+    const patch = !snapshot.exists() && initialData ? initialData : changes;
+    if (!Object.keys(patch).length) return current;
+    const data = { ...mergeStudyDataChanges(current, baseline, patch), updatedAt: new Date().toISOString() };
+    transaction.set(reference, data, { mergeFields: Object.keys(data) });
+    return { ...current, ...data };
+  });
 }
 
 export function watchLeaderboard(onData, onError) {
   return onSnapshot(
     collection(requireDatabase(), 'leaderboards'),
+    { includeMetadataChanges: true },
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      if (snapshot.metadata.fromCache) onData(null);
+      else if (!snapshot.metadata.hasPendingWrites) {
+        onData(snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id })));
+      }
     },
     onError
   );
@@ -48,6 +62,10 @@ export function watchLeaderboard(onData, onError) {
 
 export function saveLeaderboardEntry(userId, entry) {
   return setDoc(doc(requireDatabase(), 'leaderboards', userId), entry);
+}
+
+export function updateLeaderboardEntry(userId, entry) {
+  return updateDoc(doc(requireDatabase(), 'leaderboards', userId), entry);
 }
 
 export function removeLeaderboardEntry(userId) {

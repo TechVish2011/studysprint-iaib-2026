@@ -313,7 +313,7 @@ export function Overview({
             <div>
               <h2 className="card-title">Competition &amp; Weekly Quests</h2>
               <p className="card-subtitle">
-                Live rankings from registered StudySprint accounts
+                Live rankings from StudySprint students who choose to share
               </p>
             </div>
             <button

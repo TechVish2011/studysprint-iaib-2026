@@ -9,7 +9,84 @@ export function getStorageKeys(userId) {
     tasksKey: `studysprint_tasks_${safeId}`,
     backlogKey: `studysprint_backlog_${safeId}`,
     mistakesKey: `studysprint_mistakes_${safeId}`,
+    pendingSyncKey: `studysprint_pending_sync_${safeId}`,
   };
+}
+
+export function loadPendingStudySync(userId) {
+  try {
+    const fields = JSON.parse(window.localStorage.getItem(getStorageKeys(userId).pendingSyncKey));
+    return Array.isArray(fields) ? fields : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePendingStudySync(userId, fields) {
+  try {
+    const { pendingSyncKey } = getStorageKeys(userId);
+    if (fields.length) window.localStorage.setItem(pendingSyncKey, JSON.stringify(fields));
+    else window.localStorage.removeItem(pendingSyncKey);
+  } catch {
+    return;
+  }
+}
+
+export function getStudyDataChanges({ data, baseline }) {
+  return Object.fromEntries(Object.entries(data).filter(([field, value]) => value !== baseline[field]));
+}
+
+function sameStudyValue(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && sameStudyValue(a[key], b[key]));
+}
+
+export function mergeStudyDataChanges(remote, baseline, changes) {
+  const merged = {};
+  for (const [field, local] of Object.entries(changes)) {
+    const previous = baseline[field];
+    const current = remote[field];
+    if (Array.isArray(local) && Array.isArray(previous) && Array.isArray(current)) {
+      const before = new Map(previous.map((item) => [item.id, item]));
+      const after = new Map(local.map((item) => [item.id, item]));
+      const modified = new Map(local.filter((item) => !sameStudyValue(before.get(item.id), item)).map((item) => [item.id, item]));
+      const remoteIds = new Set(current.map((item) => item.id));
+      merged[field] = [
+        ...local.filter((item) => modified.has(item.id) && !remoteIds.has(item.id)),
+        ...current.filter((item) => !before.has(item.id) || after.has(item.id)).map((item) => modified.get(item.id) || item),
+      ];
+    } else if (field === 'settings' && previous && current) {
+      const changedSettings = Object.fromEntries(Object.entries(local).filter(([key, value]) => !sameStudyValue(value, previous[key])));
+      merged[field] = { ...current, ...changedSettings };
+    } else {
+      merged[field] = local;
+    }
+  }
+  return merged;
+}
+
+export function reconcileStudyData(state, remote) {
+  if (remote === null) {
+    return state.cloudReady ? state : { ...state, bootstrapping: true, cloudReady: true };
+  }
+
+  const data = { ...state.data };
+  const baseline = { ...state.baseline };
+  for (const field of Object.keys(data)) {
+    const value = remote[field];
+    if (data[field] !== baseline[field]) continue;
+    if (field === 'settings') {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+      data[field] = { ...data[field], ...value };
+    } else {
+      if (!Array.isArray(value)) continue;
+      data[field] = value;
+    }
+    baseline[field] = data[field];
+  }
+  return { data, baseline, cloudReady: true, bootstrapping: false };
 }
 
 export const DEFAULT_SUBJECTS = [

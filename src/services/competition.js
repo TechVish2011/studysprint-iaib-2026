@@ -10,76 +10,30 @@ function getInitials(name) {
   return (parts[0] || 'U').slice(0, 2).toUpperCase();
 }
 
-/**
- * Builds leaderboard standings strictly from real registered user accounts and their actual stored study data.
- * Zero fictional or hardcoded demo profiles are injected.
- */
-export function buildCompetitionStandings({
-  activeUser,
-  studentName,
-  schoolName,
-  weeklyXP,
-  allTimeXP,
-  weeklyMinutes,
-  streakDays,
-  registeredUsers = [],
-  mode = 'weekly',
-}) {
-  const entries = [];
+function scoreValue(value) {
+  return Number.isFinite(value) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(value))) : 0;
+}
 
-  for (let i = 0; i < registeredUsers.length; i += 1) {
-    const usr = registeredUsers[i];
-    const isCurrent = activeUser && usr.id === activeUser.id;
+export function buildLeaderboardEntry({ name, school, weeklyXP, allTimeXP, weeklyMinutes, streakDays }) {
+  return {
+    name: (typeof name === 'string' && name.trim() || 'Student').slice(0, 40).trim(),
+    school: (typeof school === 'string' && school.trim() || 'Independent').slice(0, 50).trim(),
+    weeklyXP: scoreValue(weeklyXP),
+    allTimeXP: scoreValue(allTimeXP),
+    weeklyMinutes: scoreValue(weeklyMinutes),
+    streakDays: scoreValue(streakDays),
+  };
+}
 
-    if (isCurrent) {
-      entries.push({
-        id: usr.id,
-        name: studentName?.trim() || usr.name,
-        initials: getInitials(studentName || usr.name),
-        avatarColor: AVATAR_PALETTE[i % AVATAR_PALETTE.length],
-        avatarUrl: usr.avatarUrl || '',
-        school: schoolName?.trim() || 'Independent',
-        weeklyXP,
-        allTimeXP,
-        weeklyMinutes,
-        streakDays,
-        isCurrentUser: true,
-      });
-    } else {
-      entries.push({
-        id: usr.id,
-        name: usr.name || 'Student',
-        initials: getInitials(usr.name),
-        avatarColor: AVATAR_PALETTE[i % AVATAR_PALETTE.length],
-        avatarUrl: '',
-        school: usr.school?.trim() || 'Independent',
-        weeklyXP: Number.isFinite(usr.weeklyXP) ? usr.weeklyXP : 0,
-        allTimeXP: Number.isFinite(usr.allTimeXP) ? usr.allTimeXP : 0,
-        weeklyMinutes: Number.isFinite(usr.weeklyMinutes) ? usr.weeklyMinutes : 0,
-        streakDays: Number.isFinite(usr.streakDays) ? usr.streakDays : 0,
-        isCurrentUser: false,
-      });
-    }
-  }
-
-  // Fallback if activeUser isn't in registeredUsers list yet
-  if (activeUser && !entries.some((e) => e.isCurrentUser)) {
-    entries.push({
-      id: activeUser.id,
-      name: studentName?.trim() || activeUser.name,
-      initials: getInitials(studentName || activeUser.name),
-      avatarColor: '#4f46e5',
-      avatarUrl: activeUser.avatarUrl || '',
-      school: schoolName?.trim() || 'Independent',
-      weeklyXP,
-      allTimeXP,
-      weeklyMinutes,
-      streakDays,
-      isCurrentUser: true,
-    });
-  }
-
-  const ranked = entries.map((entry) => {
+export function buildCompetitionStandings({ userId, entries = [], mode = 'weekly' }) {
+  const ranked = entries.map((profile, index) => {
+    const entry = {
+      ...buildLeaderboardEntry(profile),
+      id: profile.id,
+      initials: getInitials(profile.name),
+      avatarColor: AVATAR_PALETTE[index % AVATAR_PALETTE.length],
+      isCurrentUser: profile.id === userId,
+    };
     const score = mode === 'weekly' ? entry.weeklyXP : entry.allTimeXP;
     const leagueInfo = getLeagueProgress(entry.allTimeXP);
     return {
@@ -91,9 +45,7 @@ export function buildCompetitionStandings({
 
   ranked.sort((a, b) => {
     if (b.displayXP !== a.displayXP) return b.displayXP - a.displayXP;
-    if (a.isCurrentUser) return -1;
-    if (b.isCurrentUser) return 1;
-    return a.name.localeCompare(b.name);
+    return a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id, 'en');
   });
 
   return ranked.map((entry, idx) => ({

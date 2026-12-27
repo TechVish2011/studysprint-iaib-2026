@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { ConfirmModal } from '../components/common/ConfirmModal';
+import { CheckCircle2, Plus, RotateCcw, X } from 'lucide-react';
 import { validateSubjectName, validateWeeklyGoal } from '../utils/validation';
 
 export function Settings({
   settings,
-  sessionsCount,
+  leaderboardStatus,
+  sharingLeaderboard,
+  canPublish,
+  sharingBusy,
+  sharingError,
+  onChangeLeaderboardSharing,
   onUpdateWeeklyGoal,
   onUpdateProfile,
   onAddSubject,
   onRemoveSubject,
   onResetSubjects,
   onUpdateExamCountdown,
-  onExportBackup,
-  onImportBackup,
-  onClearAllData,
 }) {
-  const [importError, setImportError] = useState('');
-  const [studentName, setStudentName] = useState(settings.studentName || 'Alex Morgan');
-  const [schoolName, setSchoolName] = useState(settings.schoolName || 'Summit Prep');
+  const [studentName, setStudentName] = useState(settings.studentName || 'Student');
+  const [schoolName, setSchoolName] = useState(settings.schoolName || '');
   const [profileSaved, setProfileSaved] = useState(false);
 
   const [goalInput, setGoalInput] = useState(String(settings.weeklyGoalHours));
@@ -32,19 +32,24 @@ export function Settings({
   const [examDate, setExamDate] = useState(settings.examCountdown?.date || '');
   const [examSaved, setExamSaved] = useState(false);
 
-  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const sharingStatus = sharingError || (sharingBusy ? 'Saving sharing preference…'
+    : leaderboardStatus === 'loading' ? 'Loading sharing preference…'
+      : leaderboardStatus === 'offline' ? 'Connect to the internet to change sharing.'
+        : leaderboardStatus !== 'ready' ? 'Leaderboard sharing is unavailable.'
+          : sharingLeaderboard ? 'Your profile is visible to signed-in students.'
+            : canPublish ? 'Your profile is private.' : 'Your profile is private. Waiting for account sync.');
 
   useEffect(() => {
     setGoalInput(String(settings.weeklyGoalHours));
-    setStudentName(settings.studentName || 'Alex Morgan');
-    setSchoolName(settings.schoolName || 'Summit Prep');
+    setStudentName(settings.studentName || 'Student');
+    setSchoolName(settings.schoolName || '');
   }, [settings.weeklyGoalHours, settings.studentName, settings.schoolName]);
 
   const handleProfileSubmit = (e) => {
     e.preventDefault();
     onUpdateProfile({
-      studentName: studentName.trim() || 'Alex Morgan',
-      schoolName: schoolName.trim() || 'Summit Prep',
+      studentName: studentName.trim() || 'Student',
+      schoolName: schoolName.trim() || '',
     });
     setProfileSaved(true);
   };
@@ -90,7 +95,7 @@ export function Settings({
           <div className="page-eyebrow">Preferences</div>
           <h1 className="page-title">Settings</h1>
           <p className="page-description">
-            Customize your local display profile, weekly goal, subjects, and demonstration data.
+            Customize your profile, leaderboard sharing, weekly goal, subjects, and exam countdown.
           </p>
         </div>
       </div>
@@ -99,9 +104,9 @@ export function Settings({
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">Student Profile (Local Only)</h2>
+              <h2 className="card-title">Student Profile</h2>
               <p className="card-subtitle">
-                Displayed on your dashboard and demonstration leaderboards — never leaves your browser.
+                Use a nickname and leave the school or team label blank if you prefer not to share it.
               </p>
             </div>
           </div>
@@ -154,6 +159,24 @@ export function Settings({
               </button>
             </div>
           </form>
+          <div className="field" style={{ marginTop: 16 }}>
+            <label className="field-label">
+              <input
+                type="checkbox"
+                checked={sharingLeaderboard}
+                disabled={sharingBusy || leaderboardStatus !== 'ready' || (!sharingLeaderboard && !canPublish)}
+                onChange={(event) => onChangeLeaderboardSharing(event.target.checked)}
+                aria-describedby="leaderboard-sharing-description leaderboard-sharing-status"
+              />{' '}
+              Share my leaderboard profile
+            </label>
+            <span id="leaderboard-sharing-description" className="field-hint">
+              Shares your saved display name, school or team label, XP, study minutes, and streak with signed-in students. Never shares your notes, email, or study history.
+            </span>
+            <span id="leaderboard-sharing-status" role="status" className={sharingError ? 'field-error' : 'field-hint'}>
+              {sharingStatus}
+            </span>
+          </div>
         </div>
 
         <div className="card">
@@ -344,78 +367,6 @@ export function Settings({
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">Account Storage</h2>
-            <p className="card-subtitle">
-              All records persist privately for your account in browser storage ({sessionsCount} saved sessions).
-            </p>
-          </div>
-        </div>
-
-        <div className="header-actions">
-          {onExportBackup && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onExportBackup}
-            >
-              <Download size={16} />
-              Export JSON Backup
-            </button>
-          )}
-          {onImportBackup && (
-            <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
-              <Upload size={16} />
-              Import JSON Backup
-              <input
-                type="file"
-                accept="application/json,.json"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    try {
-                      const parsed = JSON.parse(String(reader.result || '{}'));
-                      const ok = onImportBackup(parsed);
-                      if (!ok) setImportError('Invalid StudySprint JSON backup file.');
-                    } catch {
-                      setImportError('Could not parse JSON backup file.');
-                    }
-                  };
-                  reader.readAsText(file);
-                }}
-              />
-            </label>
-          )}
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() => setConfirmClearOpen(true)}
-          >
-            <Trash2 size={16} />
-            Reset Account Data
-          </button>
-        </div>
-        {importError && (
-          <p className="field-error" style={{ marginTop: 10 }}>{importError}</p>
-        )}
-      </div>
-
-      <ConfirmModal
-        isOpen={confirmClearOpen}
-        title="Reset all saved data?"
-        message="This will permanently remove all recorded study sessions and restore default settings in this browser."
-        confirmLabel="Reset Everything"
-        onCancel={() => setConfirmClearOpen(false)}
-        onConfirm={() => {
-          onClearAllData();
-          setConfirmClearOpen(false);
-        }}
-      />
     </div>
   );
 }

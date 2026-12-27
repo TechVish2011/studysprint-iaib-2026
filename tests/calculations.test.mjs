@@ -23,6 +23,92 @@ import { buildTodayPlan, generateStarterTasks } from '../src/services/dailyPlan.
 import { calculateBacklogRescuePlan, createBacklogChapter } from '../src/services/backlog.js';
 import { buildOfflineProofQuiz } from '../src/services/proofQuiz.js';
 import { evaluateScientific } from '../src/services/sciCalc.js';
+import { buildCompetitionStandings, buildLeaderboardEntry } from '../src/services/competition.js';
+import {
+  getStudyDataChanges,
+  loadPendingStudySync,
+  mergeStudyDataChanges,
+  reconcileStudyData,
+  savePendingStudySync,
+} from '../src/services/storage.js';
+
+test('leaderboard ranks only shared profiles and uses the same order for every viewer', () => {
+  const entries = [{ id: 'a', name: 'Alice', weeklyXP: 10 }, { id: 'b', name: 'Bob', weeklyXP: 10 }];
+  assert.deepEqual(buildCompetitionStandings({ userId: 'private', entries }).map((entry) => entry.id), ['a', 'b']);
+  const forBob = buildCompetitionStandings({ userId: 'b', entries });
+  assert.deepEqual(forBob.map((entry) => entry.id), ['a', 'b']);
+  assert.equal(forBob[1].isCurrentUser, true);
+  assert.deepEqual(buildLeaderboardEntry({ name: 'a'.repeat(60), school: '', weeklyXP: 2.7, allTimeXP: -1 }), {
+    name: 'a'.repeat(40), school: 'Independent', weeklyXP: 3, allTimeXP: 0, weeklyMinutes: 0, streakDays: 0,
+  });
+});
+
+test('cloud transactions preserve independent additions, deletions and settings changes', () => {
+  const baseline = { tasks: [{ id: 'removed' }, { id: 'updated', completed: false }], settings: { goal: 10, name: 'Student' } };
+  const remote = { tasks: [...baseline.tasks, { id: 'remote' }], settings: { goal: 10, name: 'Remote rename' } };
+  const local = { tasks: [{ id: 'local' }, { id: 'updated', completed: true }], settings: { goal: 15, name: 'Student' } };
+  assert.deepEqual(mergeStudyDataChanges(remote, baseline, local), {
+    tasks: [{ id: 'local' }, { id: 'updated', completed: true }, { id: 'remote' }],
+    settings: { goal: 15, name: 'Remote rename' },
+  });
+});
+
+test('remote snapshots update clean categories without writing them back', () => {
+  const initial = { sessions: [], settings: { subjects: ['Math'] }, diaryEntries: [] };
+  const remote = { sessions: [{ id: 'remote' }], settings: { weeklyGoalHours: 10 } };
+  const synced = reconcileStudyData({ data: initial, baseline: initial }, remote);
+
+  assert.equal(synced.cloudReady, true);
+  assert.deepEqual(synced.data.sessions, remote.sessions);
+  assert.deepEqual(synced.data.settings, { subjects: ['Math'], weeklyGoalHours: 10 });
+  assert.deepEqual(getStudyDataChanges(synced), {});
+});
+
+test('queued edits survive snapshots while other categories keep syncing', () => {
+  const tasks = [];
+  const diaryEntries = [{ id: 'local' }];
+  const state = { data: { tasks, diaryEntries }, baseline: { tasks } };
+  const remote = { tasks: [{ id: 'remote-task' }], diaryEntries: [{ id: 'remote-diary' }] };
+  const synced = reconcileStudyData(state, remote);
+
+  assert.deepEqual(synced.data.tasks, remote.tasks);
+  assert.deepEqual(getStudyDataChanges(synced), { diaryEntries });
+});
+
+test('only a confirmed missing document on first sync uploads the initial data', () => {
+  const data = { tasks: [{ id: 'local' }] };
+  const initial = { data, baseline: data, cloudReady: false };
+  const missing = reconcileStudyData(initial, null);
+  assert.equal(missing.bootstrapping, true);
+  assert.deepEqual(getStudyDataChanges(missing), {});
+  assert.equal(reconcileStudyData(missing, { tasks: [] }).bootstrapping, false);
+  assert.equal(reconcileStudyData({ ...initial, cloudReady: true }, null).bootstrapping, undefined);
+});
+
+test('pending cloud writes are isolated by account in local storage', (t) => {
+  const storage = new Map();
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key),
+    } },
+  });
+  t.after(() => {
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else delete globalThis.window;
+  });
+
+  savePendingStudySync('account-a', ['diaryEntries']);
+  savePendingStudySync('account-b', ['tasks']);
+  assert.deepEqual(loadPendingStudySync('account-a'), ['diaryEntries']);
+  assert.deepEqual(loadPendingStudySync('account-b'), ['tasks']);
+  savePendingStudySync('account-a', []);
+  assert.deepEqual(loadPendingStudySync('account-a'), []);
+  assert.deepEqual(loadPendingStudySync('account-b'), ['tasks']);
+});
 
 test('SM-2 flashcards schedule next due dates correctly', () => {
   const ref = getTodayISO();

@@ -1,7 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
+const useEmulators = process.env.VITE_STUDYSPRINT_EMULATORS === '1';
+
 export default defineConfig({
   testDir: './tests',
+  testMatch: '**/*.spec.js',
   fullyParallel: false,
   retries: 0,
   use: {
@@ -10,9 +13,9 @@ export default defineConfig({
     channel: 'chrome',
   },
   webServer: {
-    command: 'npm run preview -- --port 4173 --host 127.0.0.1',
+    command: `npm run ${useEmulators ? 'dev' : 'preview'} -- --port 4173 --strictPort --host 127.0.0.1`,
     url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !useEmulators,
     timeout: 30000,
   },
 });

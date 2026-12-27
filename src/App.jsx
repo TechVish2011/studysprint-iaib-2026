@@ -22,21 +22,50 @@ import { StudyHub } from './pages/StudyHub';
 import { StudyRooms } from './pages/StudyRooms';
 import { StudySessions } from './pages/StudySessions';
 import { StudyToolkit } from './pages/StudyToolkit';
-import { getActiveUser, logoutAccount, subscribeToAuth } from './services/auth';
+import { getActiveUser, isAuthAvailable, logoutAccount, subscribeToAuth } from './services/auth';
 import { generateStarterTasks } from './services/dailyPlan';
-import { getStorageKeys } from './services/storage';
 import { getTodayISO } from './utils/dates';
 
 export function App() {
-  const [activeUser, setActiveUser] = useState(() => getActiveUser());
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [activeUser, setActiveUser] = useState(() => isAuthAvailable() ? undefined : getActiveUser());
+  const [onboardingUserId, setOnboardingUserId] = useState(null);
+  const [signupSharingUserId, setSignupSharingUserId] = useState(null);
 
-  useEffect(() => {
-    const unsubscribe = subscribeToAuth((user) => {
-      setActiveUser(user);
-    });
-    return () => unsubscribe();
-  }, []);
+  useEffect(() => subscribeToAuth(setActiveUser, () => setActiveUser(null)), []);
+
+  if (activeUser === undefined) return <main role="status">Restoring your session…</main>;
+
+  if (!activeUser) {
+    return (
+      <LandingPage
+        onAuthSuccess={(user, isNew, shareOnSignup) => {
+          setActiveUser(user);
+          setOnboardingUserId(isNew ? user.id : null);
+          setSignupSharingUserId(isNew && shareOnSignup ? user.id : null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <StudySprintDashboard
+      key={activeUser.id}
+      activeUser={activeUser}
+      onboardingOpen={onboardingUserId === activeUser.id}
+      shareOnSignup={signupSharingUserId === activeUser.id}
+      onOpenOnboarding={() => setOnboardingUserId(activeUser.id)}
+      onCloseOnboarding={() => setOnboardingUserId(null)}
+      onLogout={async () => {
+        await logoutAccount();
+        setActiveUser((user) => user?.id === activeUser.id ? null : user);
+        setOnboardingUserId(null);
+        setSignupSharingUserId(null);
+      }}
+    />
+  );
+}
+
+function StudySprintDashboard({ activeUser, onboardingOpen, shareOnSignup, onOpenOnboarding, onCloseOnboarding, onLogout }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const [explainMode, setExplainMode] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -69,6 +98,7 @@ export function App() {
     mistakes,
     corruptionNotice,
     dismissCorruptionNotice,
+    syncNotice,
     unlockedToast,
     dismissUnlockedToast,
     weeklyProgress,
@@ -88,6 +118,12 @@ export function App() {
     weeklyStandings,
     allTimeStandings,
     schoolStandings,
+    leaderboardStatus,
+    sharingLeaderboard,
+    canPublish,
+    sharingBusy,
+    sharingError,
+    setLeaderboardSharing,
     addSession,
     updateSession,
     deleteSession,
@@ -113,28 +149,12 @@ export function App() {
     addMistake,
     toggleMistakeMastered,
     deleteMistake,
-    clearAllData,
-  } = useStudySprint(activeUser);
+  } = useStudySprint(activeUser, shareOnSignup);
 
   const [activePage, setActivePage] = useState('overview');
   const [prefillSubject, setPrefillSubject] = useState('');
   const [editingSession, setEditingSession] = useState(null);
   const [deletingSession, setDeletingSession] = useState(null);
-
-  // Strict login gate: deny dashboard access until authenticated
-  if (!activeUser) {
-    return (
-      <LandingPage
-        onAuthSuccess={(user, isNew) => {
-          setActiveUser(user);
-          setActivePage('overview');
-          if (isNew) {
-            setOnboardingOpen(true);
-          }
-        }}
-      />
-    );
-  }
 
   const handleLogSubject = (subjectName) => {
     setPrefillSubject(subjectName || '');
@@ -166,13 +186,14 @@ export function App() {
       onOpenCommandPalette={() => setPaletteOpen(true)}
       theme={theme}
       onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-      onLogout={() => {
-        logoutAccount();
-        setActiveUser(null);
-        setExplainMode(false);
-        setGuideOpen(false);
-      }}
+      onLogout={onLogout}
     >
+      {syncNotice && (
+        <div className="banner warning" style={{ marginBottom: 18 }} role="status">
+          {syncNotice}
+        </div>
+      )}
+
       {corruptionNotice && (
         <div className="banner warning" style={{ marginBottom: 18 }} role="status">
           <div className="banner-main">
@@ -237,7 +258,7 @@ export function App() {
           onLogSubject={handleLogSubject}
           onEditSession={setEditingSession}
           onRequestDelete={setDeletingSession}
-          onOpenOnboarding={() => setOnboardingOpen(true)}
+          onOpenOnboarding={onOpenOnboarding}
           onOpenGuide={() => setGuideOpen(true)}
           onQuickAddTask={(taskObj) => addTask({ ...taskObj, dueDate: getTodayISO() })}
           onAutoLogSession={addSession}
@@ -362,6 +383,8 @@ export function App() {
         <Leaderboards
           weeklyStandings={weeklyStandings}
           allTimeStandings={allTimeStandings}
+          status={leaderboardStatus}
+          onOpenSettings={() => handleNavigate('settings')}
         />
       )}
 
@@ -376,63 +399,19 @@ export function App() {
       {activePage === 'settings' && (
         <Settings
           settings={settings}
-          sessionsCount={sessions.length}
+          leaderboardStatus={leaderboardStatus}
+          sharingLeaderboard={sharingLeaderboard}
+          canPublish={canPublish}
+          sharingBusy={sharingBusy}
+          sharingError={sharingError}
+          onChangeLeaderboardSharing={setLeaderboardSharing}
           onUpdateWeeklyGoal={updateWeeklyGoal}
           onUpdateProfile={updateProfile}
           onAddSubject={addSubject}
           onRemoveSubject={removeSubject}
           onResetSubjects={resetSubjects}
           onUpdateExamCountdown={updateExamCountdown}
-          onExportBackup={() => {
-            const payload = {
-              schemaVersion: 4,
-              exportedAt: new Date().toISOString(),
-              settings,
-              sessions,
-              tasks,
-              diaryEntries,
-              flashcards,
-              backlogChapters,
-              mistakes,
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `studysprint-backup-${getTodayISO()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-          }}
-          onImportBackup={(payload) => {
-            if (!payload || typeof payload !== 'object' || !Array.isArray(payload.sessions)) {
-              return false;
-            }
-            const uid = activeUser?.id;
-            if (!uid) return false;
-            const keys = getStorageKeys(uid);
-            window.localStorage.setItem(keys.sessionsKey, JSON.stringify(payload.sessions));
-            if (payload.settings) {
-              window.localStorage.setItem(keys.settingsKey, JSON.stringify(payload.settings));
-            }
-            if (Array.isArray(payload.tasks)) {
-              window.localStorage.setItem(keys.tasksKey, JSON.stringify(payload.tasks));
-            }
-            if (Array.isArray(payload.diaryEntries)) {
-              window.localStorage.setItem(keys.diaryKey, JSON.stringify(payload.diaryEntries));
-            }
-            if (Array.isArray(payload.flashcards)) {
-              window.localStorage.setItem(`studysprint_flashcards_${uid}`, JSON.stringify(payload.flashcards));
-            }
-            if (Array.isArray(payload.backlogChapters)) {
-              window.localStorage.setItem(keys.backlogKey, JSON.stringify(payload.backlogChapters));
-            }
-            if (Array.isArray(payload.mistakes)) {
-              window.localStorage.setItem(keys.mistakesKey, JSON.stringify(payload.mistakes));
-            }
-            window.location.reload();
-            return true;
-          }}
-          onClearAllData={clearAllData}
+
         />
       )}
 
@@ -471,7 +450,7 @@ export function App() {
             generateStarterTasks(profilePatch, getTodayISO()).forEach((starter) => addTask(starter));
           }
         }}
-        onClose={() => setOnboardingOpen(false)}
+        onClose={onCloseOnboarding}
       />
 
       <InteractiveGuide

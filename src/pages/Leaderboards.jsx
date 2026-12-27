@@ -5,7 +5,7 @@ import { MotivationalClipsStrip } from '../components/media/MotivationalClipsStr
 import { formatDuration } from '../services/calculations';
 import { LEAGUES } from '../services/scoring';
 
-export function Leaderboards({ weeklyStandings, allTimeStandings }) {
+export function Leaderboards({ weeklyStandings, allTimeStandings, status, onOpenSettings }) {
   const [period, setPeriod] = useState('weekly');
   const [search, setSearch] = useState('');
   const [leagueFilter, setLeagueFilter] = useState('ALL');
@@ -35,7 +35,7 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
           <div className="page-eyebrow">Real User Standings</div>
           <h1 className="page-title">Leaderboards</h1>
           <p className="page-description">
-            100% real user data — rankings are computed strictly from registered accounts and their logged sessions.
+            Rankings show StudySprint accounts that choose to share their scores, across devices.
           </p>
         </div>
         <div className="header-actions">
@@ -62,18 +62,20 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
         </div>
       </div>
 
-      {sourceList.length <= 1 && (
-        <div className="banner info">
-          <div className="banner-main">
-            <Users size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>
-              Currently {sourceList.length} registered student account is on this device. Sign out and
-              create another student account (or study with classmates on the same browser) to see
-              multi-user competition rankings with real data.
-            </span>
-          </div>
+      <div className="banner info">
+        <div className="banner-main">
+          <Users size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+          <span role="status">
+            {status === 'loading' ? 'Loading shared standings…'
+              : status === 'offline' ? 'Offline. Standings may be out of date.'
+                : status !== 'ready' ? 'Live standings are unavailable.'
+                  : `${sourceList.length} ${sourceList.length === 1 ? 'student shares' : 'students share'} scores.`}
+          </span>
         </div>
-      )}
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenSettings}>
+          Manage sharing
+        </button>
+      </div>
 
       <MotivationalClipsStrip compact />
 
@@ -107,7 +109,7 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
                   {entry.name} {entry.isCurrentUser ? '(You)' : ''}
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                  {entry.school} · Verified local account
+                  {entry.school}
                 </div>
               </div>
             </div>
@@ -170,8 +172,8 @@ export function Leaderboards({ weeklyStandings, allTimeStandings }) {
         {filteredList.length === 0 ? (
           <EmptyState
             icon={Trophy}
-            title="No matching leaderboard entries"
-            description="Try clearing your search query or selecting All leagues."
+            title={sourceList.length ? 'No matching leaderboard entries' : 'No shared scores to display'}
+            description={sourceList.length ? 'Try clearing your search or selecting All leagues.' : 'Profiles appear after students opt in from Settings.'}
             action={
               <button
                 type="button"

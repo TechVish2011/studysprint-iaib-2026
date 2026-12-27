@@ -10,6 +10,115 @@ function localISO(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
+test('syncs private records across devices and honors signup sharing and withdrawal', async ({ browser }) => {
+  test.skip(process.env.VITE_STUDYSPRINT_EMULATORS !== '1', 'Requires local Firebase emulators');
+  test.setTimeout(90000);
+  const devices = await Promise.all(Array.from({ length: 3 }, () => browser.newContext()));
+  const [first, second, peer] = await Promise.all(devices.map((device) => device.newPage()));
+  const suffix = Date.now();
+  const ownerEmail = `owner-${suffix}@example.test`;
+  const peerEmail = `peer-${suffix}@example.test`;
+  const nav = (page, name) => page.locator('.sidebar').getByRole('button', { name, exact: true }).click();
+  const sharing = (page) => page.getByRole('checkbox', { name: 'Share my leaderboard profile' });
+  const podium = (page) => page.getByLabel('Top three podium');
+  const signIn = async (page, email, name, shareOnSignup = true) => {
+    await page.goto('/?skipIntro=1');
+    if (name) {
+      await page.locator('#landing-name').fill(name);
+      const signupSharing = page.getByRole('checkbox', { name: 'Share on the leaderboard for new accounts' });
+      await expect(signupSharing).toBeChecked();
+      if (!shareOnSignup) await signupSharing.uncheck();
+    } else await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await page.locator('#landing-email').fill(email);
+    await page.locator('#landing-password').fill('emulator-test-password');
+    await page.getByRole('button', { name: name ? 'Create Account & Personalize' : 'Sign In to Dashboard' }).click();
+    if (name) await page.getByRole('button', { name: 'Close modal' }).click();
+  };
+  const addTask = async (page, title) => {
+    await page.locator('#task-title-input').fill(title);
+    await page.getByRole('button', { name: 'Add Task' }).click();
+  };
+
+  try {
+    await Promise.all([signIn(first, ownerEmail, 'Owner Student'), signIn(peer, peerEmail, 'Peer Student', false)]);
+    await signIn(second, ownerEmail);
+    await Promise.all([first, second, peer].map((page) => nav(page, 'Diary & Tasks')));
+    await first.locator('#diary-note').fill('Owner private study note');
+    await first.getByRole('button', { name: 'Save Diary Entry' }).click();
+    await expect(second.getByText('Owner private study note')).toBeVisible();
+    await expect(peer.getByText('Owner private study note')).toHaveCount(0);
+    await Promise.all([addTask(first, 'Task from device one'), addTask(second, 'Task from device two')]);
+    await expect(first.getByText('Task from device two')).toBeVisible();
+    await expect(second.getByText('Task from device one')).toBeVisible();
+
+    await nav(peer, 'Leaderboards');
+    await expect(peer.getByText('1 student shares scores.')).toBeVisible();
+    await expect(podium(peer).getByText('Owner Student')).toBeVisible();
+    await expect(podium(peer).getByText('Peer Student (You)')).toHaveCount(0);
+    await nav(first, 'Settings');
+    await expect(first.getByRole('heading', { name: 'Exam Countdown (Optional)' })).toBeVisible();
+    await expect(first.getByRole('heading', { name: 'Account Storage' })).toHaveCount(0);
+    await expect(sharing(first)).toBeChecked();
+    await nav(peer, 'Settings');
+    await expect(sharing(peer)).not.toBeChecked();
+    await sharing(peer).click();
+    await nav(peer, 'Leaderboards');
+    await expect(peer.getByText('2 students share scores.')).toBeVisible();
+    await expect(podium(peer).getByText('Peer Student (You)')).toBeVisible();
+
+    await nav(second, 'Settings');
+    await expect(sharing(second)).toBeChecked();
+    await sharing(second).click();
+    await expect(podium(peer).getByText('Owner Student')).toHaveCount(0);
+    await expect(peer.getByText('1 student shares scores.')).toBeVisible();
+    await expect(sharing(first)).not.toBeChecked();
+    await first.reload();
+    await nav(first, 'Settings');
+    await expect(sharing(first)).toBeEnabled();
+    await expect(sharing(first)).not.toBeChecked();
+  } finally {
+    await Promise.all(devices.map((device) => device.close()));
+  }
+});
+
+test('keeps private diary data isolated when switching local accounts', async ({ page }) => {
+  test.skip(process.env.VITE_STUDYSPRINT_EMULATORS === '1', 'Requires local account fallback');
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('studysprint_isolation_seeded')) return;
+    sessionStorage.setItem('studysprint_isolation_seeded', '1');
+    localStorage.setItem('studysprint_active_user_v1', JSON.stringify({
+      id: 'isolation-a', name: 'First Student', email: 'first@example.test',
+    }));
+  });
+  await page.goto('/?skipIntro=1');
+  await expect(page.getByRole('heading', { name: 'Welcome back, First Student' })).toBeVisible();
+  const diary = () => page.locator('.sidebar').getByRole('button', { name: 'Diary & Tasks', exact: true });
+  await diary().click();
+  await page.locator('#diary-note').fill('Private note for the first account');
+  await page.getByRole('button', { name: 'Save Diary Entry' }).click();
+  await expect(page.getByText('Private note for the first account')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign Out' }).click();
+  await expect(page.getByRole('button', { name: 'Create Account & Personalize' })).toBeVisible();
+
+  await page.locator('#landing-name').fill('Second Student');
+  await page.locator('#landing-email').fill('second@example.test');
+  await page.locator('#landing-password').fill('local-test-password');
+  await page.getByRole('button', { name: 'Create Account & Personalize' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome back, Second Student' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close modal' }).click();
+  await diary().click();
+  await expect(page.getByText('Private note for the first account')).toHaveCount(0);
+  const stored = await page.evaluate(() => {
+    const second = JSON.parse(localStorage.getItem('studysprint_active_user_v1')).id;
+    return {
+      first: JSON.parse(localStorage.getItem('studysprint_diary_isolation-a')),
+      second: JSON.parse(localStorage.getItem(`studysprint_diary_${second}`)),
+    };
+  });
+  expect(stored.first).toHaveLength(1);
+  expect(stored.second).toEqual([]);
+});
+
 test.describe('StudySprint Full Platform Verification', () => {
   test('Login gate, Landing Page, Onboarding, F1-F6, Diary & Tasks, AI Bots, Real-User Leaderboard, Tutorial & Responsive', async ({
     page,
@@ -49,10 +158,11 @@ test.describe('StudySprint Full Platform Verification', () => {
     await page.locator('#landing-password').fill('study123');
     await page.getByRole('button', { name: 'Create Account & Personalize' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Personalize Your Study Profile' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Personalize StudySprint (1/2)' })).toBeVisible();
     await expect(page.locator('#onb-track')).toContainText('Class 6–8 (Middle School)');
     await page.locator('#onb-school').fill('National Public School');
-    await page.getByRole('button', { name: /Save Profile/i }).click();
+    await page.getByRole('button', { name: 'Next: Customize Plan' }).click();
+    await page.getByRole('button', { name: 'Build My Daily Plan' }).click();
 
     // 3. Overview Empty State (no demo sessions!) & AI Bots
     await expect(page.getByRole('heading', { name: 'Welcome back, Priya Sharma' })).toBeVisible();
@@ -161,7 +271,7 @@ test.describe('StudySprint Full Platform Verification', () => {
 
     // 10. Real-user Leaderboard check (no fictional names!)
     await page.locator('.sidebar').getByRole('button', { name: 'Leaderboards', exact: true }).click();
-    await expect(page.getByText('Priya Sharma (You)').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No shared scores to display' })).toBeVisible();
     await expect(page.getByText('Aarav Mehta')).toHaveCount(0);
 
     // 11. Responsive viewports check (320px, 375px, 390px, 768px)

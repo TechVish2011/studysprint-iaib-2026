@@ -40,7 +40,7 @@ The Android project uses Credential Manager to obtain a Google ID token, then Fi
 
 ## 4. Privacy and Leaderboard Integrity
 
-Study data is scoped to the signed-in Firebase UID by `firestore.rules`. Leaderboard profiles are separate and only published when the user enables sharing in Settings. Shared leaderboard data contains the display name, school, and calculated score fields—not study diary entries or session history.
+Study data is scoped to the signed-in Firebase UID by `firestore.rules`. Leaderboard sharing is preselected at signup and can be unchecked before creating an account or changed afterward in Settings. Signing in to an existing account never changes its sharing preference. Shared data contains the display name, school, and calculated score fields—not email, diary entries, or session history.
 
 Leaderboard scores are computed by the client and can be altered by a determined user. Do not treat them as independently verified or use them for prizes or other high-stakes decisions without moving scoring to a trusted server.
 
@@ -49,6 +49,6 @@ Leaderboard scores are computed by the client and can be altered by a determined
 1. Confirm the production build has all four `VITE_FIREBASE_*` values and that the deployment is READY.
 2. Test email/password registration and login, Google sign-in, logout, and sign-in again.
 3. Add a study record, sign in on a second browser/device, and confirm private data syncs.
-4. Confirm leaderboard sharing is off by default; enable it, verify the profile appears, then disable it and verify it is removed.
+4. Create one account with sharing selected and another with it unchecked. Verify only the first profile appears, then disable it and sign in again to confirm it stays private.
 5. Test the AI Coach and confirm the API response is live Gemini rather than a local fallback.
 6. Test the Android package with actual debug/release signing and Accessibility permission. Google OAuth must be tested separately in Chrome and Android.
