@@ -1,12 +1,10 @@
 package com.studysprint.focus
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import android.webkit.JavascriptInterface
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -205,12 +203,6 @@ class MainActivity : AppCompatActivity() {
     webView.loadDataWithBaseURL("https://$APP_HOST/", html, "text/html", "UTF-8", null)
   }
 
-  private fun isFocusAccessibilityEnabled(): Boolean {
-    val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-    return manager.getEnabledAccessibilityServiceList(AccessibilityManager.FEEDBACK_ALL_MASK)
-      .any { service -> service.id?.startsWith("$packageName/") == true }
-  }
-
   private fun showAccessibilityDisclosure() {
     AlertDialog.Builder(this)
       .setTitle("About StudySprint Focus Shield")
@@ -278,37 +270,23 @@ class MainActivity : AppCompatActivity() {
 
   class FocusBridge(private val activity: MainActivity) {
     @JavascriptInterface
-    fun isAccessibilityEnabled(): Boolean = activity.isFocusAccessibilityEnabled()
+    fun isAccessibilityEnabled(): Boolean = FocusSession.hasPermission(activity)
 
     @JavascriptInterface
     fun startFocusShield(packagesJson: String, durationMinutes: Int): Boolean {
-      if (durationMinutes !in 1..240 || !activity.isFocusAccessibilityEnabled()) return false
-      return try {
-        val arr = JSONArray(packagesJson)
-        val set = mutableSetOf<String>()
-        for (i in 0 until arr.length()) {
-          val packageName = arr.optString(i).trim()
-          if (packageName.startsWith("com.") && packageName.length <= 255) set.add(packageName)
-        }
-        activity.getSharedPreferences("studysprint_focus", Context.MODE_PRIVATE)
-          .edit()
-          .putBoolean("shield_active", true)
-          .putLong("end_epoch_ms", System.currentTimeMillis() + durationMinutes * 60_000L)
-          .putStringSet("blocked_packages", set)
-          .apply()
-        true
-      } catch (_: Exception) {
-        false
+      val started = runCatching {
+        val packages = JSONArray(packagesJson)
+        val selected = (0 until packages.length()).map { packages.optString(it).trim() }.filter { it.isNotEmpty() }.toSet()
+        selected.isNotEmpty() && FocusSession.start(activity, durationMinutes, selected, fromWeb = true)
+      }.getOrDefault(false)
+      if (!started) activity.runOnUiThread {
+        Toast.makeText(activity, "App blocking did not start. Open the native Focus Shield to check setup.", Toast.LENGTH_LONG).show()
       }
+      return started
     }
 
     @JavascriptInterface
-    fun stopFocusShield() {
-      activity.getSharedPreferences("studysprint_focus", Context.MODE_PRIVATE)
-        .edit()
-        .putBoolean("shield_active", false)
-        .apply()
-    }
+    fun stopFocusShield() = FocusSession.stop(activity, webOnly = true)
 
     @JavascriptInterface
     fun openAccessibilitySettings() {

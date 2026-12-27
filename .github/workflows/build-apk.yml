@@ -24,7 +24,7 @@ jobs:
           gradle-version: 8.7
       - name: Build Debug APK
         working-directory: android-app
-        run: gradle assembleDebug
+        run: gradle assembleDebug lintDebug ${{ github.ref_name != 'master' && '-PnativePreview' || '' }}
       - name: Copy APK with release name
         run: cp android-app/app/build/outputs/apk/debug/app-debug.apk StudySprint-FocusShield.apk
       - name: Upload StudySprint-FocusShield.apk artifact

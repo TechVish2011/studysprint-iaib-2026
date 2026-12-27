@@ -1,11 +1,11 @@
 plugins {
-  id("com.android.application") version "8.5.2"
+  id("com.android.application") version "8.6.1"
   id("org.jetbrains.kotlin.android") version "1.9.24"
 }
 
 android {
   namespace = "com.studysprint.focus"
-  compileSdk = 34
+  compileSdk = 35
 
   defaultConfig {
     applicationId = "com.studysprint.focus"
@@ -18,6 +18,15 @@ android {
       "google_web_client_id",
       project.providers.gradleProperty("googleWebClientId").orElse("").get()
     )
+  }
+
+  buildTypes {
+    debug {
+      if (project.providers.gradleProperty("nativePreview").isPresent) {
+        applicationIdSuffix = ".preview"
+        versionNameSuffix = "-preview"
+      }
+    }
   }
 
   compileOptions {
