@@ -34,6 +34,7 @@ class FocusActivity : AppCompatActivity() {
   private lateinit var focusButton: Button
   private lateinit var appsButton: Button
   private lateinit var permissionButton: Button
+  private lateinit var syncStatus: TextView
   private lateinit var presets: List<Pair<Int, Button>>
   private var lastBlockedApp: String? = null
 
@@ -95,9 +96,11 @@ class FocusActivity : AppCompatActivity() {
         addView(permissionButton, gap(8))
       }, gap(16))
 
+      syncStatus = label("", 14, muted)
+      addView(syncStatus, gap(16))
       addView(button("Open study workspace (online)") {
         startActivity(Intent(this@FocusActivity, MainActivity::class.java))
-      }, gap(16))
+      }, gap(8))
     }
     setContentView(ScrollView(this).apply {
       setBackgroundColor(this@FocusActivity.background)
@@ -132,6 +135,12 @@ class FocusActivity : AppCompatActivity() {
     val session = FocusSession.active(this)
     val permitted = FocusSession.hasPermission(this)
     val selectedCount = FocusSession.savedApps(this).size
+    val pending = FocusSession.pending(this).length()
+    syncStatus.text = when (pending) {
+      0 -> "Completed offline sprints can sync to your study account."
+      50 -> "50 or more sprints ready to sync in your study workspace."
+      else -> "$pending ${if (pending == 1) "sprint" else "sprints"} ready to sync in your study workspace."
+    }
     val seconds = session?.let { (it.remainingMs + 999L) / 1000L } ?: minutes * 60L
     timer.text = String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
     timer.contentDescription = "${seconds / 60} minutes and ${seconds % 60} seconds"

@@ -26,6 +26,8 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.lifecycleScope
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
@@ -169,6 +171,22 @@ class MainActivity : AppCompatActivity() {
       }
     }
     webView.addJavascriptInterface(FocusBridge(this), "StudySprintAndroid")
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+      WebViewCompat.addWebMessageListener(webView, "StudySprintSprints", setOf("https://$APP_HOST")) { _, message, origin, mainFrame, reply ->
+        if (!mainFrame || origin.toString().trimEnd('/') != "https://$APP_HOST") return@addWebMessageListener
+        val command = runCatching { JSONObject(message.data.orEmpty()) }.getOrNull() ?: return@addWebMessageListener
+        when (command.optString("action")) {
+          "acknowledge" -> {
+            val ids = command.optJSONArray("ids") ?: return@addWebMessageListener
+            if (ids.length() > 50) return@addWebMessageListener
+            FocusSession.acknowledge(this, (0 until ids.length()).map { ids.optString(it) }.toSet())
+          }
+          "list" -> Unit
+          else -> return@addWebMessageListener
+        }
+        reply.postMessage(FocusSession.pending(this).toString())
+      }
+    }
     webView.loadUrl(APP_URL)
 
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

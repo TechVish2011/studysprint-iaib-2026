@@ -40,6 +40,7 @@ android {
 
 dependencies {
   implementation("androidx.appcompat:appcompat:1.7.0")
+  implementation("androidx.webkit:webkit:1.12.1")
   implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
   implementation("androidx.credentials:credentials:1.5.0")
   implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
