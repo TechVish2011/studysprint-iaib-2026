@@ -15,6 +15,21 @@ test('syncs private records across devices and honors signup sharing and withdra
   test.setTimeout(90000);
   const devices = await Promise.all(Array.from({ length: 3 }, () => browser.newContext()));
   const [first, second, peer] = await Promise.all(devices.map((device) => device.newPage()));
+  await first.addInitScript(() => {
+    const date = new Date();
+    const records = [{
+      id: 'android-focus-12345678-1234-1234-1234-123456789abc',
+      date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+      minutes: 25,
+    }];
+    window.StudySprintSprints = {
+      postMessage(message) {
+        const command = JSON.parse(message);
+        const outgoing = command.action === 'acknowledge' ? [] : records;
+        setTimeout(() => this.onmessage?.({ data: JSON.stringify(outgoing) }), 0);
+      },
+    };
+  });
   const suffix = Date.now();
   const ownerEmail = `owner-${suffix}@example.test`;
   const peerEmail = `peer-${suffix}@example.test`;
@@ -50,6 +65,15 @@ test('syncs private records across devices and honors signup sharing and withdra
     await Promise.all([addTask(first, 'Task from device one'), addTask(second, 'Task from device two')]);
     await expect(first.getByText('Task from device two')).toBeVisible();
     await expect(second.getByText('Task from device one')).toBeVisible();
+
+    await first.getByRole('button', { name: 'Sync Android sessions' }).click();
+    await expect(first.getByText('Android focus sessions synced to this account.')).toBeVisible();
+    await nav(second, 'Study Sessions');
+    await expect(second.locator('.data-table').getByText('Android focus sprint', { exact: true })).toHaveCount(1);
+    await first.reload();
+    await first.getByRole('button', { name: 'Sync Android sessions' }).click();
+    await expect(first.getByText('Android focus sessions synced to this account.')).toBeVisible();
+    await expect(second.locator('.data-table').getByText('Android focus sprint', { exact: true })).toHaveCount(1);
 
     await nav(peer, 'Leaderboards');
     await expect(peer.getByText('1 student shares scores.')).toBeVisible();

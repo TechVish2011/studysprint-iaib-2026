@@ -7,6 +7,33 @@ export const MAX_CONFIDENCE = 5;
 export const MIN_WEEKLY_GOAL = 1;
 export const MAX_WEEKLY_GOAL = 100;
 
+export function parseAndroidFocusSessions(message) {
+  try {
+    const records = JSON.parse(message);
+    if (!Array.isArray(records) || records.length > 50) return [];
+    const sessions = new Map();
+    const timestamp = new Date().toISOString();
+    for (const record of records) {
+      if (!record || typeof record.id !== 'string' || !/^android-focus-[0-9a-f-]{36}$/i.test(record.id)
+        || !parseLocalDate(record.date) || !Number.isInteger(record.minutes)
+        || record.minutes < 1 || record.minutes > 240) continue;
+      sessions.set(record.id, {
+        id: record.id,
+        date: record.date,
+        subject: 'Other',
+        topic: 'Android focus sprint',
+        minutes: record.minutes,
+        confidence: 3,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+    }
+    return [...sessions.values()];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Validates a study session form payload and returns { isValid, errors, cleaned }.
  */
