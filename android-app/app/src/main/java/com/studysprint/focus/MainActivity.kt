@@ -1,5 +1,6 @@
 package com.studysprint.focus
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -215,7 +216,7 @@ class MainActivity : AppCompatActivity() {
 
   private fun isFocusAccessibilityEnabled(): Boolean {
     val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-    return manager.getEnabledAccessibilityServiceList(AccessibilityManager.FEEDBACK_ALL_MASK)
+    return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
       .any { service -> service.id?.startsWith("$packageName/") == true }
   }
 
