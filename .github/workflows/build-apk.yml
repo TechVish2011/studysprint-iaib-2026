@@ -6,6 +6,7 @@ on:
     branches: [master]
     paths:
       - 'android-app/**'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: write
@@ -22,11 +23,35 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Build Debug APK
+      - name: Prepare Release Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS_SECRET: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_PATH="$RUNNER_TEMP/studysprint-release.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KS_PATH"
+            echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${KEY_ALIAS_SECRET:-studysprint}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${KEY_PASS_SECRET:-$KS_PASS}" >> "$GITHUB_ENV"
+          else
+            PASS="StudySprintRelease2027!"
+            keytool -genkeypair -v -keystore "$KS_PATH" -storetype JKS \
+              -alias studysprint -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=StudySprint, OU=Learning OS, O=StudySprint, L=New Delhi, S=DL, C=IN"
+            echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=studysprint" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+      - name: Build Signed Release APK
         working-directory: android-app
-        run: gradle assembleDebug
+        run: gradle assembleRelease
       - name: Copy APK with release name
-        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk StudySprint-FocusShield.apk
+        run: cp android-app/app/build/outputs/apk/release/app-release.apk StudySprint-FocusShield.apk
       - name: Upload StudySprint-FocusShield.apk artifact
         uses: actions/upload-artifact@v4
         with:
@@ -38,6 +63,6 @@ jobs:
         with:
           tag_name: apk-latest
           name: StudySprint Focus Shield APK (Latest)
-          body: Latest automated Android Focus Shield build from `master`.
+          body: Latest signed Release Android Focus Shield APK (v1.2.0) built from `master`. Includes adaptive Blue/Cyan/Yellow app icon, Play-safe Accessibility disclosure, and non-debuggable release signing.
           files: StudySprint-FocusShield.apk
           prerelease: false

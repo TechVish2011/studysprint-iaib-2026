@@ -172,6 +172,7 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
   const [nativeBlockedCount, setNativeBlockedCount] = useState(0);
   const [breakModal, setBreakModal] = useState(null); // { reason, awaySec }
   const [copiedHosts, setCopiedHosts] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
@@ -604,6 +605,49 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
         </div>
       )}
 
+      {showInstallHelp && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Android APK install guide">
+          <div className="modal-panel" style={{ maxWidth: 480 }}>
+            <div className="modal-header">
+              <div>
+                <h2 className="card-title">Android APK Install Guide (v1.2.0)</h2>
+                <p className="card-subtitle">Why Android warns on sideloaded Focus Shield APKs &amp; how to install safely</p>
+              </div>
+              <button type="button" className="icon-btn" aria-label="Close install guide" onClick={() => setShowInstallHelp(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="stack" style={{ gap: 10, fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <p>
+                <strong>1. If Google Play Protect says &ldquo;Unsafe app blocked&rdquo;:</strong> Tap <em>More details</em> → <em>Install anyway</em>. Any app installed outside Google Play that includes an Accessibility focus blocker triggers this warning automatically.
+              </p>
+              <p>
+                <strong>2. If Accessibility toggle is greyed out (Android 13–15):</strong> Open phone <em>Settings → Apps → StudySprint → ⋮ (top-right) → Allow restricted settings</em>, then return to Accessibility and turn ON <strong>StudySprint Focus Shield</strong>.
+              </p>
+              <p>
+                <strong>3. Samsung / Xiaomi / Realme users:</strong> If you previously installed an older v1.0/v1.1 debug APK, <strong>uninstall the old APK first</strong> before installing the new signed v1.2.0 Release APK.
+              </p>
+              <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                Privacy guarantee: StudySprint only checks foreground app package names during an active sprint (<code>canRetrieveWindowContent=false</code>) — it never reads messages, screens, or passwords.
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowInstallHelp(false)}>
+                  Got It
+                </button>
+                <a
+                  href="./downloads/StudySprint-FocusShield.apk"
+                  download="StudySprint-FocusShield.apk"
+                  className="btn btn-primary btn-sm"
+                >
+                  <Download size={14} />
+                  Download v1.2.0 APK
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="card-header" style={{ marginBottom: 0 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -841,14 +885,19 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
             <Smartphone size={17} />
           </span>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>StudySprint Android Focus Shield APK (v1.1.0)</div>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>StudySprint Android Focus Shield APK (v1.2.0 Release)</div>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              Direct 4.36 MB download — hard-blocks Instagram, YouTube, Telegram, BGMI, Free Fire &amp; custom package IDs.
+              Signed non-debuggable release with app icon — hard-blocks Instagram, YouTube, Telegram, BGMI, Free Fire &amp; custom packages.
             </div>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowInstallHelp(true)}>
+            <SettingsIcon size={14} />
+            Install Help
+          </button>
+
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleInstallPwa}>
             <Smartphone size={14} />
             Install Mobile App

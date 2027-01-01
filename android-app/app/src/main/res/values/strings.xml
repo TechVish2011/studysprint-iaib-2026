@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">StudySprint</string>
+    <string name="accessibility_service_label">StudySprint Focus Shield</string>
+    <string name="accessibility_service_summary">Blocks distracting apps during active study sprints</string>
+    <string name="accessibility_service_description">StudySprint Focus Shield checks only the foreground app package name during an active study sprint so it can redirect distracting apps you chose back to your study session. It never reads screen text, messages, passwords, or personal content.</string>
+</resources>

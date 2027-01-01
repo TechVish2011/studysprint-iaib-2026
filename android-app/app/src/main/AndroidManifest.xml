@@ -4,7 +4,10 @@
 
     <application
         android:allowBackup="false"
-        android:label="StudySprint Focus Shield"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar">
 
         <activity
@@ -21,7 +24,7 @@
         <service
             android:name=".FocusBlockerService"
             android:exported="false"
-            android:label="StudySprint Focus Shield"
+            android:label="@string/accessibility_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

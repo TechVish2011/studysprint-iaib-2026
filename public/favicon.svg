@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="11" fill="#4f46e5"/>
-  <path d="M11 13.5C11 12.12 12.12 11 13.5 11H19.5V29H13.5C12.12 29 11 27.88 11 26.5V13.5Z" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M29 13.5C29 12.12 27.88 11 26.5 11H20.5V29H26.5C27.88 29 29 27.88 29 26.5V13.5Z" stroke="#c7d2fe" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M22.5 7L17.5 19H22L18.5 31L27 16.5H21.8L22.5 7Z" fill="#fde047"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="11" fill="url(#bg)"/>
+  <path d="M11 13.5C11 12.12 12.12 11 13.5 11H19.5V29H13.5C12.12 29 11 27.88 11 26.5V13.5Z" stroke="#ffffff" stroke-width="2.1" stroke-linejoin="round"/>
+  <path d="M29 13.5C29 12.12 27.88 11 26.5 11H20.5V29H26.5C27.88 29 29 27.88 29 26.5V13.5Z" stroke="#dbeafe" stroke-width="2.1" stroke-linejoin="round"/>
+  <path d="M22.4 7.5L17.4 19.2H21.9L18.4 31L26.8 16.5H21.7L22.4 7.5Z" fill="#facc15" stroke="#1d4ed8" stroke-width="0.7" stroke-linejoin="round"/>
 </svg>
