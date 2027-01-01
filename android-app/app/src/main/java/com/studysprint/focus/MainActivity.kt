@@ -59,7 +59,13 @@ class MainActivity : AppCompatActivity() {
     setIntent(intent)
     val blockedApp = intent.getStringExtra("blocked_app")
     if (!blockedApp.isNullOrBlank()) {
-      Toast.makeText(this, "Focus Shield blocked $blockedApp", Toast.LENGTH_SHORT).show()
+      val blockedCount = intent.getIntExtra("blocked_count", 1)
+      Toast.makeText(
+        this,
+        "Focus Shield blocked $blockedApp (#$blockedCount) — stay locked in!",
+        Toast.LENGTH_SHORT
+      ).show()
+      dispatchAppBlocked(blockedApp, blockedCount)
     }
   }
 
@@ -185,7 +191,9 @@ class MainActivity : AppCompatActivity() {
     })
 
     intent.getStringExtra("blocked_app")?.let { blocked ->
+      val blockedCount = intent.getIntExtra("blocked_count", 1)
       Toast.makeText(this, "Focus Shield blocked $blocked — stay locked in!", Toast.LENGTH_SHORT).show()
+      webView.postDelayed({ dispatchAppBlocked(blocked, blockedCount) }, 800L)
     }
   }
 
@@ -197,7 +205,7 @@ class MainActivity : AppCompatActivity() {
       <!doctype html>
       <html><head><meta name="viewport" content="width=device-width, initial-scale=1">
       <style>body{font:16px sans-serif;max-width:34rem;margin:15vh auto;padding:24px;color:#172033}
-      a{display:inline-block;margin-top:12px;padding:12px 18px;background:#4f46e5;color:white;
+      a{display:inline-block;margin-top:12px;padding:12px 18px;background:#2563eb;color:white;
       border-radius:8px;text-decoration:none}</style></head>
       <body><h1>You’re offline</h1><p>StudySprint could not reach the service. Check your connection and try again.</p>
       <a href="$APP_URL">Try again</a></body></html>
@@ -263,6 +271,19 @@ class MainActivity : AppCompatActivity() {
     }
   }
 
+  private fun dispatchAppBlocked(pkg: String, blockedCount: Int) {
+    runOnUiThread {
+      val detail = JSONObject().apply {
+        put("packageName", pkg)
+        put("blockedCount", blockedCount)
+      }
+      webView.evaluateJavascript(
+        "window.dispatchEvent(new CustomEvent('studysprint-app-blocked',{detail:$detail}));",
+        null
+      )
+    }
+  }
+
   private fun dispatchGoogleCredential(credential: String? = null, error: String? = null) {
     runOnUiThread {
       val detail = JSONObject().apply {
@@ -277,26 +298,48 @@ class MainActivity : AppCompatActivity() {
   }
 
   class FocusBridge(private val activity: MainActivity) {
+    private val packageRegex = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$")
+
     @JavascriptInterface
     fun isAccessibilityEnabled(): Boolean = activity.isFocusAccessibilityEnabled()
+
+    @JavascriptInterface
+    fun getShieldStatus(): String {
+      val prefs = activity.getSharedPreferences("studysprint_focus", Context.MODE_PRIVATE)
+      val endEpochMs = prefs.getLong("end_epoch_ms", 0L)
+      val now = System.currentTimeMillis()
+      val active = prefs.getBoolean("shield_active", false) && endEpochMs > now
+      val remainingSec = if (active) ((endEpochMs - now) / 1000L).coerceAtLeast(0L) else 0L
+      if (!active && prefs.getBoolean("shield_active", false)) {
+        prefs.edit().putBoolean("shield_active", false).apply()
+      }
+      return JSONObject().apply {
+        put("accessibilityEnabled", activity.isFocusAccessibilityEnabled())
+        put("active", active)
+        put("remainingSec", remainingSec)
+        put("blockedCount", prefs.getInt("blocked_count", 0))
+      }.toString()
+    }
 
     @JavascriptInterface
     fun startFocusShield(packagesJson: String, durationMinutes: Int): Boolean {
       if (durationMinutes !in 1..240 || !activity.isFocusAccessibilityEnabled()) return false
       return try {
         val arr = JSONArray(packagesJson)
-        val set = mutableSetOf<String>()
+        val set = HashSet<String>()
         for (i in 0 until arr.length()) {
-          val packageName = arr.optString(i).trim()
-          if (packageName.startsWith("com.") && packageName.length <= 255) set.add(packageName)
+          val pkg = arr.optString(i).trim()
+          if (pkg.length <= 255 && packageRegex.matches(pkg)) {
+            set.add(pkg)
+          }
         }
         activity.getSharedPreferences("studysprint_focus", Context.MODE_PRIVATE)
           .edit()
           .putBoolean("shield_active", true)
           .putLong("end_epoch_ms", System.currentTimeMillis() + durationMinutes * 60_000L)
-          .putStringSet("blocked_packages", set)
-          .apply()
-        true
+          .putInt("blocked_count", 0)
+          .putStringSet("blocked_packages", HashSet(set))
+          .commit()
       } catch (_: Exception) {
         false
       }
@@ -307,6 +350,7 @@ class MainActivity : AppCompatActivity() {
       activity.getSharedPreferences("studysprint_focus", Context.MODE_PRIVATE)
         .edit()
         .putBoolean("shield_active", false)
+        .putLong("end_epoch_ms", 0L)
         .apply()
     }
 

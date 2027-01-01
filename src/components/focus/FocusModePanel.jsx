@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Download,
   Flame,
@@ -19,11 +20,19 @@ const DISTRACTING_APPS = [
   { id: 'com.google.android.youtube', label: 'YouTube' },
   { id: 'com.whatsapp', label: 'WhatsApp' },
   { id: 'com.snapchat.android', label: 'Snapchat' },
+  { id: 'org.telegram.messenger', label: 'Telegram' },
   { id: 'com.discord', label: 'Discord' },
   { id: 'com.twitter.android', label: 'X / Twitter' },
   { id: 'com.reddit.frontpage', label: 'Reddit' },
-  { id: 'com.pubg.imobile', label: 'Mobile Games' },
+  { id: 'com.facebook.katana', label: 'Facebook' },
+  { id: 'com.netflix.mediaclient', label: 'Netflix' },
+  { id: 'in.startv.hotstar', label: 'Hotstar' },
+  { id: 'com.pubg.imobile', label: 'BGMI' },
+  { id: 'com.dts.freefireth', label: 'Free Fire' },
+  { id: 'com.dts.freefiremax', label: 'Free Fire MAX' },
 ];
+
+const PACKAGE_RE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/;
 
 const PRESETS = [
   {
@@ -35,16 +44,67 @@ const PRESETS = [
   {
     id: 'detox',
     label: 'Social Detox',
-    apps: ['com.instagram.android', 'com.snapchat.android', 'com.twitter.android', 'com.reddit.frontpage'],
+    apps: [
+      'com.instagram.android',
+      'com.snapchat.android',
+      'org.telegram.messenger',
+      'com.twitter.android',
+      'com.reddit.frontpage',
+      'com.facebook.katana',
+    ],
     duration: 25,
   },
   {
     id: 'deep',
     label: 'Deep Work 50',
-    apps: ['com.google.android.youtube', 'com.discord', 'com.pubg.imobile'],
+    apps: [
+      'com.google.android.youtube',
+      'com.discord',
+      'com.netflix.mediaclient',
+      'in.startv.hotstar',
+      'com.pubg.imobile',
+      'com.dts.freefireth',
+      'com.dts.freefiremax',
+    ],
     duration: 50,
   },
 ];
+
+function getAndroidBridge() {
+  try {
+    return window.StudySprintAndroid || null;
+  } catch {
+    return null;
+  }
+}
+
+function readNativeStatus() {
+  const bridge = getAndroidBridge();
+  if (!bridge) return null;
+  try {
+    const enabled = Boolean(bridge.isAccessibilityEnabled?.());
+    const raw = bridge.getShieldStatus?.();
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        isAndroid: true,
+        accessibilityEnabled: Boolean(parsed.accessibilityEnabled ?? enabled),
+        active: Boolean(parsed.active),
+        remainingSec: Number(parsed.remainingSec || 0),
+        blockedCount: Number(parsed.blockedCount || 0),
+      };
+    }
+    return {
+      isAndroid: true,
+      accessibilityEnabled: enabled,
+      active: false,
+      remainingSec: 0,
+      blockedCount: 0,
+    };
+  } catch {
+    return { isAndroid: true, accessibilityEnabled: false, active: false, remainingSec: 0, blockedCount: 0 };
+  }
+}
 
 export function FocusModePanel({ subjectList = [], onSprintComplete }) {
   const [selectedApps, setSelectedApps] = useState([
@@ -54,26 +114,89 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
   ]);
   const [customDomains, setCustomDomains] = useState(() => {
     try {
-      return JSON.parse(window.localStorage.getItem('studysprint_custom_blocks') || '[]');
+      const parsed = JSON.parse(window.localStorage.getItem('studysprint_custom_blocks') || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
   });
   const [customInput, setCustomInput] = useState('');
   const [strictMode, setStrictMode] = useState(true);
-  const [cleanStreak, setCleanStreak] = useState(() => {
-    return Number(window.localStorage.getItem('studysprint_shield_streak') || '0');
-  });
+  const [cleanStreak, setCleanStreak] = useState(() =>
+    Number(window.localStorage.getItem('studysprint_shield_streak') || '0')
+  );
   const [durationMin, setDurationMin] = useState(25);
   const [subject, setSubject] = useState(subjectList[0] || 'Mathematics');
   const [shieldActive, setShieldActive] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [distractionBreaks, setDistractionBreaks] = useState(0);
+  const [nativeBlockedCount, setNativeBlockedCount] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
+  const [statusTone, setStatusTone] = useState('info'); // 'info' | 'warning' | 'success'
+  const [nativeState, setNativeState] = useState(() => readNativeStatus());
 
   const panelRef = useRef(null);
+  const endTimeRef = useRef(0);
+  const breaksRef = useRef(0);
+  const lastBreakAtRef = useRef(0);
+  const completedRef = useRef(false);
+  const onSprintCompleteRef = useRef(onSprintComplete);
+
+  useEffect(() => {
+    onSprintCompleteRef.current = onSprintComplete;
+  }, [onSprintComplete]);
+
+  useEffect(() => {
+    breaksRef.current = distractionBreaks;
+  }, [distractionBreaks]);
+
+  // Keep selected subject valid when subjectList updates after onboarding/sync
+  useEffect(() => {
+    if (subjectList.length > 0 && !subjectList.includes(subject)) {
+      setSubject(subjectList[0]);
+    }
+  }, [subjectList, subject]);
+
+  // Sync fullscreen state even if user presses Escape
+  useEffect(() => {
+    const onFullscreenChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  // Listen for Android APK status & real-time app-block events
+  useEffect(() => {
+    const refreshNative = () => {
+      const status = readNativeStatus();
+      if (!status) return;
+      setNativeState(status);
+      setNativeBlockedCount(status.blockedCount || 0);
+      if (status.active && status.remainingSec > 0 && !shieldActive) {
+        endTimeRef.current = Date.now() + status.remainingSec * 1000;
+        setSecondsLeft(status.remainingSec);
+        setShieldActive(true);
+      }
+    };
+
+    refreshNative();
+    const onAppBlocked = (e) => {
+      const pkg = e?.detail?.packageName || 'a distracting app';
+      const count = Number(e?.detail?.blockedCount || 0);
+      setNativeBlockedCount((prev) => Math.max(prev + 1, count));
+      setDistractionBreaks((prev) => prev + 1);
+      setStatusTone('warning');
+      setStatusMessage(`Focus Shield blocked ${pkg} and brought you back. Stay locked in!`);
+    };
+
+    window.addEventListener('focus', refreshNative);
+    window.addEventListener('studysprint-app-blocked', onAppBlocked);
+    return () => {
+      window.removeEventListener('focus', refreshNative);
+      window.removeEventListener('studysprint-app-blocked', onAppBlocked);
+    };
+  }, [shieldActive]);
 
   useEffect(() => {
     const onBeforeInstall = (e) => {
@@ -84,44 +207,69 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
     return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
   }, []);
 
+  // Drift-free wall-clock countdown (works accurately even when tab is throttled/backgrounded)
   useEffect(() => {
     if (!shieldActive) return undefined;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          setShieldActive(false);
-          if (distractionBreaks === 0) {
-            setCleanStreak((s) => {
-              const next = s + 1;
-              window.localStorage.setItem('studysprint_shield_streak', String(next));
-              return next;
-            });
-          }
-          setStatusMessage(
-            `Focus Shield completed! ${durationMin}m of ${subject} locked in with ${distractionBreaks} tab switches.`
-          );
-          if (onSprintComplete) {
-            onSprintComplete({ subject, minutes: durationMin });
-          }
-          return 0;
+    completedRef.current = false;
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+
+      if (remaining <= 0 && !completedRef.current) {
+        completedRef.current = true;
+        setShieldActive(false);
+        const totalBreaks = breaksRef.current;
+        if (totalBreaks === 0) {
+          setCleanStreak((s) => {
+            const next = s + 1;
+            window.localStorage.setItem('studysprint_shield_streak', String(next));
+            return next;
+          });
         }
-        return prev - 1;
-      });
-    }, 1000);
+        try {
+          getAndroidBridge()?.stopFocusShield?.();
+        } catch {
+          // Standard browser
+        }
+        setStatusTone('success');
+        setStatusMessage(
+          `Focus Shield completed! ${durationMin}m of ${subject} locked in with ${totalBreaks} distraction break${totalBreaks === 1 ? '' : 's'}.`
+        );
+        onSprintCompleteRef.current?.({ subject, minutes: durationMin });
+      }
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 500);
     return () => window.clearInterval(timer);
-  }, [shieldActive, durationMin, subject, distractionBreaks, onSprintComplete]);
+  }, [shieldActive, durationMin, subject]);
+
+  // Detect tab switches AND window blur with 1.5s debounce (prevents double-counting)
+  const recordBreak = useCallback((reason) => {
+    const now = Date.now();
+    if (now - lastBreakAtRef.current < 1500) return;
+    lastBreakAtRef.current = now;
+    setDistractionBreaks((prev) => prev + 1);
+    setStatusTone('warning');
+    setStatusMessage(`Distraction detected (${reason}). Lock back into ${subject}!`);
+  }, [subject]);
 
   useEffect(() => {
     if (!shieldActive) return undefined;
     const handleVisibility = () => {
-      if (document.hidden) {
-        setDistractionBreaks((prev) => prev + 1);
-      }
+      if (document.hidden) recordBreak('switched tab or app');
+    };
+    const handleBlur = () => {
+      if (document.hasFocus && !document.hasFocus()) recordBreak('left StudySprint window');
     };
     document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [shieldActive]);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [shieldActive, recordBreak]);
 
   const toggleApp = (appId) => {
     if (shieldActive) return;
@@ -145,6 +293,12 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
     setCustomDomains(next);
     window.localStorage.setItem('studysprint_custom_blocks', JSON.stringify(next));
     setCustomInput('');
+    if (nativeState?.isAndroid && !PACKAGE_RE.test(cleaned)) {
+      setStatusTone('warning');
+      setStatusMessage(
+        `"${cleaned}" saved for browser tracking. To hard-block an Android app in the APK, enter its package ID (e.g., org.telegram.messenger).`
+      );
+    }
   };
 
   const removeCustomBlock = (item) => {
@@ -155,23 +309,62 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
   };
 
   const startShield = () => {
-    setStatusMessage('');
+    const allTargets = [...selectedApps, ...customDomains];
+    const packageIds = allTargets.filter((entry) => typeof entry === 'string' && PACKAGE_RE.test(entry.trim()));
+    const bridge = getAndroidBridge();
+
     setDistractionBreaks(0);
+    setNativeBlockedCount(0);
+    lastBreakAtRef.current = 0;
+    endTimeRef.current = Date.now() + durationMin * 60 * 1000;
     setSecondsLeft(durationMin * 60);
-    setShieldActive(true);
-    try {
-      const packageIds = [...selectedApps, ...customDomains].filter(
-        (entry) =>
-          typeof entry === 'string' &&
-          /^(com|org|net|in|io|app|tv|me|us|uk)\.[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(entry.trim())
-      );
-      window.StudySprintAndroid?.startFocusShield(
-        JSON.stringify(packageIds),
-        durationMin
-      );
-    } catch {
-      // Standard browser
+
+    if (bridge) {
+      let enabled = false;
+      try {
+        enabled = Boolean(bridge.isAccessibilityEnabled?.());
+      } catch {
+        enabled = false;
+      }
+      if (!enabled) {
+        setStatusTone('warning');
+        setStatusMessage(
+          'Enable "StudySprint Focus Shield" in Android Accessibility Settings first so distracting apps are actually blocked.'
+        );
+        try {
+          bridge.openAccessibilitySettings?.();
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      try {
+        const ok = bridge.startFocusShield?.(JSON.stringify(packageIds), durationMin);
+        if (ok === false) {
+          setStatusTone('warning');
+          setStatusMessage(
+            'Android Focus Shield could not start. Verify Accessibility permission is ON and try again.'
+          );
+          return;
+        }
+      } catch {
+        setStatusTone('warning');
+        setStatusMessage('Could not communicate with Android blocker service.');
+        return;
+      }
+
+      setShieldActive(true);
+      setStatusTone('success');
+      setStatusMessage(`Android Focus Shield active! Blocking ${packageIds.length} app${packageIds.length === 1 ? '' : 's'} for ${durationMin}m.`);
+      return;
     }
+
+    setShieldActive(true);
+    setStatusTone('info');
+    setStatusMessage(
+      'Browser Focus Shield active! Note: browsers cannot force-close other apps — tab/window switches are tracked in real time. Use the Android APK for hard app blocking.'
+    );
   };
 
   const stopShield = () => {
@@ -180,25 +373,28 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
       if (!ok) return;
     }
     setShieldActive(false);
-    setStatusMessage('Focus Shield paused early. Stay locked in on your next sprint.');
+    setStatusTone('info');
+    setStatusMessage('Focus Shield ended early. Stay locked in on your next sprint.');
     try {
-      window.StudySprintAndroid?.stopFocusShield();
+      getAndroidBridge()?.stopFocusShield?.();
     } catch {
       // Standard browser
     }
   };
 
   const openAndroidAccessibility = () => {
-    try {
-      if (window.StudySprintAndroid?.openAccessibilitySettings) {
-        window.StudySprintAndroid.openAccessibilitySettings();
+    const bridge = getAndroidBridge();
+    if (bridge?.openAccessibilitySettings) {
+      try {
+        bridge.openAccessibilitySettings();
         return;
+      } catch {
+        // fallback below
       }
-    } catch {
-      // Not inside APK
     }
+    setStatusTone('info');
     setStatusMessage(
-      'Inside the Android APK, this opens Android Accessibility Settings to enable StudySprint Focus Shield.'
+      'Inside the Android APK, this opens Android Accessibility Settings to turn on StudySprint Focus Shield.'
     );
   };
 
@@ -206,10 +402,8 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
     try {
       if (!document.fullscreenElement && panelRef.current) {
         await panelRef.current.requestFullscreen();
-        setIsFullscreen(true);
       } else if (document.fullscreenElement) {
         await document.exitFullscreen();
-        setIsFullscreen(false);
       }
     } catch {
       // Ignore fullscreen denial
@@ -222,6 +416,7 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
       await installPrompt.userChoice;
       setInstallPrompt(null);
     } else {
+      setStatusTone('info');
       setStatusMessage(
         'On Android Chrome: tap Menu (⋮) → "Install app" or "Add to Home screen" to run StudySprint full-screen.'
       );
@@ -240,12 +435,19 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
             <Shield size={18} color="var(--accent)" />
             <h2 className="card-title">Focus Shield &amp; App Blocker</h2>
             <span className="badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Flame size={12} color="var(--amber)" />
+              <Flame size={12} color="#eab308" />
               {cleanStreak} clean sprint{cleanStreak === 1 ? '' : 's'}
             </span>
+            {nativeState?.isAndroid && (
+              <span className={`badge ${nativeState.accessibilityEnabled ? '' : 'badge-warning'}`}>
+                {nativeState.accessibilityEnabled ? 'APK Blocker: Ready' : 'APK Permission Off'}
+              </span>
+            )}
           </div>
           <p className="card-subtitle">
-            Lock out distracting apps during study sprints. Detects tab switches in browser and pairs with Android AccessibilityService blocking.
+            {nativeState?.isAndroid
+              ? 'Native Android Focus Shield is connected — blocks selected distracting apps during your sprint.'
+              : 'Detects tab & window switches accurately in browser. Install the Android APK for hard app blocking.'}
           </p>
         </div>
 
@@ -260,9 +462,11 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
       </div>
 
       {statusMessage && (
-        <div className="banner info" role="status">
-          <CheckCircle2 size={16} />
-          <span>{statusMessage}</span>
+        <div className={`banner ${statusTone}`} role="status">
+          <div className="banner-main">
+            {statusTone === 'warning' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
+            <span>{statusMessage}</span>
+          </div>
         </div>
       )}
 
@@ -328,12 +532,12 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
           ))}
         </div>
 
-        <form onSubmit={addCustomBlock} style={{ display: 'flex', gap: 8, marginTop: 10, maxWidth: 420 }}>
+        <form onSubmit={addCustomBlock} style={{ display: 'flex', gap: 8, marginTop: 10, maxWidth: 460 }}>
           <input
             type="text"
             className="input"
             disabled={shieldActive}
-            placeholder="Add app or site (e.g., tiktok.com)"
+            placeholder="Add package ID (e.g., com.zhiliaoapp.musically)"
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
           />
@@ -356,7 +560,7 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
               >
-                {(subjectList.length ? subjectList : ['Mathematics', 'Science', 'English']).map((s) => (
+                {(subjectList.length ? subjectList : ['Mathematics', 'Physics', 'English']).map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
               </select>
@@ -396,10 +600,10 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
                 End Focus Shield
               </button>
             )}
-            <span style={{ fontSize: 13, color: distractionBreaks > 0 ? 'var(--amber)' : 'var(--text-muted)' }}>
+            <span style={{ fontSize: 13, color: distractionBreaks > 0 ? 'var(--warning)' : 'var(--text-muted)' }}>
               {distractionBreaks === 0
-                ? 'Integrity: 100% · 0 switches'
-                : `Integrity: ${integrity}% · ${distractionBreaks} switch${distractionBreaks > 1 ? 'es' : ''}`}
+                ? 'Integrity: 100% · 0 breaks'
+                : `Integrity: ${integrity}% · ${distractionBreaks} break${distractionBreaks > 1 ? 's' : ''}${nativeBlockedCount > 0 ? ` (${nativeBlockedCount} blocked)` : ''}`}
             </span>
           </div>
         </div>
@@ -420,7 +624,7 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
             {mins}:{secs}
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-            Blocking {selectedApps.length + customDomains.length} target{selectedApps.length + customDomains.length === 1 ? '' : 's'}
+            {nativeState?.isAndroid ? 'Hard-blocking' : 'Tracking'} {selectedApps.length + customDomains.length} target{selectedApps.length + customDomains.length === 1 ? '' : 's'}
           </div>
         </div>
       </div>
@@ -441,9 +645,9 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
             <Smartphone size={17} />
           </span>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>StudySprint Android Preview</div>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>StudySprint Android Focus Shield APK</div>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              Start focus sprints offline, block selected apps with Android Accessibility permission, and sync completed sprints when online.
+              Hard-blocks Instagram, YouTube, Telegram, BGMI, Free Fire &amp; custom package IDs via AccessibilityService during active sprints.
             </div>
           </div>
         </div>
@@ -460,12 +664,12 @@ export function FocusModePanel({ subjectList = [], onSprintComplete }) {
           </button>
 
           <a
-            href="https://github.com/TechVish2011/studysprint-iaib-2026/releases/download/android-native-preview-1/StudySprint-FocusShield.apk"
+            href="https://github.com/TechVish2011/studysprint-iaib-2026/releases/download/apk-latest/StudySprint-FocusShield.apk"
             className="btn btn-primary btn-sm"
             title="Download the StudySprint Android preview APK"
           >
             <Download size={14} />
-            Download Android Preview
+            Download Android APK
           </a>
         </div>
       </div>
