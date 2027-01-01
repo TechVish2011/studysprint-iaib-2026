@@ -1,6 +1,6 @@
 import { getLeagueProgress } from './scoring.js';
 
-const AVATAR_PALETTE = ['#4f46e5', '#059669', '#0284c7', '#9333ea', '#d97706', '#db2777'];
+const AVATAR_PALETTE = ['#2563eb', '#059669', '#0284c7', '#0891b2', '#d97706', '#eab308'];
 
 function getInitials(name) {
   const parts = (name || 'U').trim().split(/\s+/);

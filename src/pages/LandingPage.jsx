@@ -128,7 +128,7 @@ export function LandingPage({ onAuthSuccess }) {
 
   return (
     <div className="landing-root">
-      <ParticleBackground />
+      <ParticleBackground variant="landing" />
 
       <header className="landing-header">
         <div className="landing-header-pill">

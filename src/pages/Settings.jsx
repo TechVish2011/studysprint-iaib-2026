@@ -17,11 +17,15 @@ export function Settings({
   onResetSubjects,
   onUpdateExamCountdown,
 }) {
-  const [studentName, setStudentName] = useState(settings.studentName || 'Student');
+  const [studentName, setStudentName] = useState(
+    settings.studentName && settings.studentName !== 'Student' ? settings.studentName : ''
+  );
   const [schoolName, setSchoolName] = useState(settings.schoolName || '');
+  const [profileDirty, setProfileDirty] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
 
   const [goalInput, setGoalInput] = useState(String(settings.weeklyGoalHours));
+  const [goalDirty, setGoalDirty] = useState(false);
   const [goalError, setGoalError] = useState('');
   const [goalSaved, setGoalSaved] = useState(false);
 
@@ -40,17 +44,27 @@ export function Settings({
             : canPublish ? 'Your profile is private.' : 'Your profile is private. Waiting for account sync.');
 
   useEffect(() => {
-    setGoalInput(String(settings.weeklyGoalHours));
-    setStudentName(settings.studentName || 'Student');
-    setSchoolName(settings.schoolName || '');
-  }, [settings.weeklyGoalHours, settings.studentName, settings.schoolName]);
+    if (!goalDirty) {
+      setGoalInput(String(settings.weeklyGoalHours));
+    }
+  }, [settings.weeklyGoalHours, goalDirty]);
+
+  useEffect(() => {
+    if (!profileDirty) {
+      setStudentName(
+        settings.studentName && settings.studentName !== 'Student' ? settings.studentName : ''
+      );
+      setSchoolName(settings.schoolName || '');
+    }
+  }, [settings.studentName, settings.schoolName, profileDirty]);
 
   const handleProfileSubmit = (e) => {
     e.preventDefault();
     onUpdateProfile({
       studentName: studentName.trim() || 'Student',
-      schoolName: schoolName.trim() || '',
+      schoolName: schoolName.trim(),
     });
+    setProfileDirty(false);
     setProfileSaved(true);
   };
 
@@ -63,6 +77,7 @@ export function Settings({
       return;
     }
     onUpdateWeeklyGoal(res.value);
+    setGoalDirty(false);
     setGoalError('');
     setGoalSaved(true);
   };
@@ -129,10 +144,12 @@ export function Settings({
                 id="student-name-input"
                 type="text"
                 className="input"
+                placeholder="Your display name"
                 maxLength={40}
                 value={studentName}
                 onChange={(e) => {
                   setStudentName(e.target.value);
+                  setProfileDirty(true);
                   setProfileSaved(false);
                 }}
               />
@@ -145,10 +162,12 @@ export function Settings({
                 id="school-name-input"
                 type="text"
                 className="input"
+                placeholder="e.g., Delhi Public School"
                 maxLength={50}
                 value={schoolName}
                 onChange={(e) => {
                   setSchoolName(e.target.value);
+                  setProfileDirty(true);
                   setProfileSaved(false);
                 }}
               />
@@ -214,6 +233,7 @@ export function Settings({
                   value={goalInput}
                   onChange={(e) => {
                     setGoalInput(e.target.value);
+                    setGoalDirty(true);
                     setGoalError('');
                     setGoalSaved(false);
                   }}
@@ -265,8 +285,8 @@ export function Settings({
                     setSubjectError('');
                   }}
                 />
-                <button type="submit" className="btn btn-primary">
-                  <Plus size={16} />
+                <button type="submit" className="btn btn-primary" style={{ flexShrink: 0 }}>
+                  <Plus size={16} strokeWidth={2.5} aria-hidden="true" style={{ flexShrink: 0 }} />
                   Add
                 </button>
               </div>

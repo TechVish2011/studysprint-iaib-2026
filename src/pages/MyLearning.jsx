@@ -217,6 +217,7 @@ export function MyLearning({
               </label>
               <input
                 id="sim-days"
+                aria-label="Days per week"
                 type="range"
                 min={1}
                 max={7}
@@ -231,6 +232,7 @@ export function MyLearning({
               </label>
               <input
                 id="sim-minutes"
+                aria-label="Minutes per session"
                 type="range"
                 min={15}
                 max={120}
@@ -267,7 +269,7 @@ export function MyLearning({
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="currentMinutes" name="Current (7d)" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="projectedMinutes" name="Projected" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="projectedMinutes" name="Projected" fill="#2563eb" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react';
 import { ACADEMIC_TRACKS } from '../../services/auth';
 import { StudySprintLogo } from '../common/StudySprintLogo';
@@ -44,8 +44,10 @@ export function AuthModal({
   );
   const [studyGoal, setStudyGoal] = useState(currentSettings?.studyGoal || 'exams');
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setStep(1);
       setName(
         currentSettings?.studentName && currentSettings.studentName !== 'Student'
@@ -65,6 +67,7 @@ export function AuthModal({
       setPreferredTime(currentSettings?.preferredTime || 'evening');
       setStudyGoal(currentSettings?.studyGoal || 'exams');
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, currentSettings]);
 
   if (!isOpen) return null;
@@ -93,7 +96,7 @@ export function AuthModal({
 
     onCompleteOnboarding({
       studentName: name.trim() || currentSettings?.studentName || 'Student',
-      schoolName: schoolName.trim() || 'Independent',
+      schoolName: schoolName.trim(),
       academicTrack: selectedTrack.label,
       subjects: [...selectedTrack.subjects],
       weakSubjects: validWeak,

@@ -27,7 +27,7 @@ function roundTo5(val, min = 15, max = 60) {
 export function generateStarterTasks(profile, referenceISO = getTodayISO()) {
   const subjects = Array.isArray(profile?.subjects) && profile.subjects.length > 0
     ? profile.subjects.filter((s) => s !== 'Other')
-    : ['Mathematics', 'Science'];
+    : ['Mathematics', 'Physics'];
   const weak = Array.isArray(profile?.weakSubjects) && profile.weakSubjects.length > 0
     ? profile.weakSubjects
     : subjects.slice(0, 1);
@@ -78,7 +78,7 @@ export function buildTodayPlan({
 }) {
   const subjects = Array.isArray(settings?.subjects) && settings.subjects.length > 0
     ? settings.subjects.filter((s) => s !== 'Other')
-    : ['Mathematics', 'Science'];
+    : ['Mathematics', 'Physics'];
 
   const targetDailyMinutes = Math.max(
     30,

@@ -69,7 +69,7 @@ export function MotivationalClipsStrip({ compact = false, darkSurface = false })
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
-              color: darkSurface ? '#a5b4fc' : 'var(--accent)',
+              color: darkSurface ? '#60a5fa' : 'var(--accent)',
             }}
           >
             <Flame size={14} />
@@ -132,7 +132,7 @@ export function MotivationalClipsStrip({ compact = false, darkSurface = false })
                       height: '100%',
                       padding: 0,
                       border: 'none',
-                      background: '#0f172a',
+                      background: '#0b1630',
                       display: 'block',
                     }}
                   >
@@ -140,7 +140,7 @@ export function MotivationalClipsStrip({ compact = false, darkSurface = false })
                       src={clip.poster}
                       alt={`${clip.title} preview`}
                       loading="lazy"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.85 }}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center center', opacity: 0.9 }}
                     />
                     <span className="clip-play-overlay">
                       <Play size={22} fill="#ffffff" color="#ffffff" />

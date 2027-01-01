@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { formatDuration } from '../../services/calculations';
 import { StudySprintLogo } from '../common/StudySprintLogo';
+import { ParticleBackground } from '../landing/ParticleBackground';
 
 const NAV_GROUPS = [
   {
@@ -243,6 +244,7 @@ export function AppShell({
       </aside>
 
       <div className="main-area">
+        <ParticleBackground variant="app" />
         <header className="topbar-mobile">
           <StudySprintLogo size={28} lightText />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

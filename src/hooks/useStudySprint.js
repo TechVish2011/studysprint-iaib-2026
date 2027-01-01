@@ -186,7 +186,7 @@ export function useStudySprint(activeUser, shareOnSignup) {
         if (remote) return reconcileStudyData(next, remote);
         return write.remote === null ? reconcileStudyData(next, null) : next;
       });
-    }, 400);
+    }, 450);
     return () => clearTimeout(timer);
   }, [userId, cloudReady, changes, study.baseline, study.bootstrapping, study.data]);
 
