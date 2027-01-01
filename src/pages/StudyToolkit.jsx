@@ -9,6 +9,7 @@ import {
   Layers,
   Search,
 } from 'lucide-react';
+import { CLASS_WISE_FORMULA_TIERS } from '../data/classWiseFormulas';
 import {
   ELEMENT_CATEGORIES,
   FORMULA_SHEETS,
@@ -38,6 +39,8 @@ export function StudyToolkit({ onAddFlashcard }) {
   const [history, setHistory] = useState([]);
 
   // Formula Sheets state
+  const [formulaView, setFormulaView] = useState('classwise'); // 'classwise' | 'subject'
+  const [formulaTier, setFormulaTier] = useState('all');
   const [formulaSubject, setFormulaSubject] = useState('All');
   const [formulaQuery, setFormulaQuery] = useState('');
 
@@ -66,6 +69,30 @@ export function StudyToolkit({ onAddFlashcard }) {
     }
     setExpr((prev) => prev + key);
   };
+
+  const filteredTiers = useMemo(() => {
+    const q = formulaQuery.trim().toLowerCase();
+    return CLASS_WISE_FORMULA_TIERS.filter((tier) => formulaTier === 'all' || tier.id === formulaTier)
+      .map((tier) => ({
+        ...tier,
+        formulas: tier.formulas.filter(
+          (f) =>
+            !q ||
+            f.name.toLowerCase().includes(q) ||
+            f.formula.toLowerCase().includes(q) ||
+            f.tip.toLowerCase().includes(q) ||
+            f.subject.toLowerCase().includes(q) ||
+            f.chapter.toLowerCase().includes(q)
+        ),
+        keyLawsAndConstants: tier.keyLawsAndConstants.filter(
+          (law) =>
+            !q ||
+            law.name.toLowerCase().includes(q) ||
+            law.value.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((tier) => tier.formulas.length > 0 || tier.keyLawsAndConstants.length > 0);
+  }, [formulaTier, formulaQuery]);
 
   const filteredSheets = useMemo(() => {
     const q = formulaQuery.trim().toLowerCase();
@@ -351,7 +378,58 @@ export function StudyToolkit({ onAddFlashcard }) {
       {activeTab === 'formulas' && (
         <div className="stack">
           <div className="card">
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <div className="preset-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <button
+                  type="button"
+                  className={`preset-chip ${formulaView === 'classwise' ? 'active' : ''}`}
+                  onClick={() => setFormulaView('classwise')}
+                >
+                  Class-wise Packs
+                </button>
+                <button
+                  type="button"
+                  className={`preset-chip ${formulaView === 'subject' ? 'active' : ''}`}
+                  onClick={() => setFormulaView('subject')}
+                >
+                  By Subject
+                </button>
+              </div>
+              <div style={{ position: 'relative', minWidth: 220, flex: '0 1 280px' }}>
+                <Search size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <input
+                  type="text"
+                  aria-label="Search formulas"
+                  className="input"
+                  style={{ width: '100%', paddingLeft: 32 }}
+                  placeholder="Search formula (e.g., Ohm, Nernst, quadratic)..."
+                  value={formulaQuery}
+                  onChange={(e) => setFormulaQuery(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {formulaView === 'classwise' ? (
+              <div className="preset-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <button
+                  type="button"
+                  className={`preset-chip ${formulaTier === 'all' ? 'active' : ''}`}
+                  onClick={() => setFormulaTier('all')}
+                >
+                  All Tiers
+                </button>
+                {CLASS_WISE_FORMULA_TIERS.map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    className={`preset-chip ${formulaTier === tier.id ? 'active' : ''}`}
+                    onClick={() => setFormulaTier(tier.id)}
+                  >
+                    {tier.shortLabel}
+                  </button>
+                ))}
+              </div>
+            ) : (
               <div className="preset-row" style={{ flexWrap: 'wrap', gap: 6 }}>
                 {['All', ...FORMULA_SHEETS.map((s) => s.subject)].map((subj) => (
                   <button
@@ -364,21 +442,106 @@ export function StudyToolkit({ onAddFlashcard }) {
                   </button>
                 ))}
               </div>
-              <div style={{ position: 'relative', minWidth: 220, flex: '0 1 280px' }}>
-                <Search size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                <input
-                  type="text"
-                  className="input"
-                  style={{ width: '100%', paddingLeft: 32 }}
-                  placeholder="Search formula (e.g., Ohm, pH, quadratic)..."
-                  value={formulaQuery}
-                  onChange={(e) => setFormulaQuery(e.target.value)}
-                />
-              </div>
-            </div>
+            )}
           </div>
 
-          {filteredSheets.map((sheet) => (
+          {formulaView === 'classwise' &&
+            filteredTiers.map((tier) => (
+              <div key={tier.id} className="card">
+                <div className="card-header">
+                  <div>
+                    <h2 className="card-title">{tier.title}</h2>
+                    <p className="card-subtitle">
+                      Exam-ready quick-reference formulas, laws &amp; constants · 1-tap flashcard export
+                    </p>
+                  </div>
+                </div>
+
+                {tier.formulas.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: 10, marginBottom: tier.keyLawsAndConstants.length ? 16 : 0 }}>
+                    {tier.formulas.map((item) => (
+                      <div
+                        key={`${tier.id}-${item.name}`}
+                        style={{
+                          padding: '12px 14px',
+                          borderRadius: 12,
+                          background: 'var(--bg-subtle)',
+                          border: '1px solid var(--border-subtle)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                        }}
+                      >
+                        <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                            <span className="badge badge-accent">{item.subject}</span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                              {item.chapter}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                            {item.name}
+                          </div>
+                          <div style={{ fontSize: 15.5, fontWeight: 700, fontFamily: 'var(--font-mono)', marginTop: 4, color: 'var(--accent)' }}>
+                            {item.formula}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 5, lineHeight: 1.45 }}>
+                            {item.tip}
+                          </div>
+                        </div>
+                        {onAddFlashcard && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ alignSelf: 'flex-start' }}
+                            onClick={() => {
+                              onAddFlashcard({
+                                subject: item.subject,
+                                front: `[${tier.shortLabel}] ${item.name} (${item.chapter})`,
+                                back: `${item.formula} — ${item.tip}`,
+                              });
+                              showToast(`Saved "${item.name}" to SM-2 Flashcards!`);
+                            }}
+                          >
+                            <Layers size={13} />
+                            + Flashcard
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {tier.keyLawsAndConstants.length > 0 && (
+                  <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--accent)', marginBottom: 8 }}>
+                      Key Laws &amp; Constants
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 8 }}>
+                      {tier.keyLawsAndConstants.map((law) => (
+                        <div
+                          key={law.name}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: 10,
+                            background: 'var(--accent-soft)',
+                            border: '1px solid var(--accent-border)',
+                            fontSize: 12.5,
+                          }}
+                        >
+                          <strong style={{ color: 'var(--text-primary)' }}>{law.name}</strong>
+                          <div style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{law.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+
+          {formulaView === 'subject' &&
+            filteredSheets.map((sheet) => (
             <div key={sheet.subject} className="card">
               <div className="card-header">
                 <h2 className="card-title">{sheet.subject} Formula Sheet</h2>

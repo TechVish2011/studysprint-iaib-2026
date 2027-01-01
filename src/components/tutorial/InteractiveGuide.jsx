@@ -57,9 +57,11 @@ const TOUR_STEPS = [
   },
   {
     page: 'toolkit',
-    title: '6. Study Toolkit (Sci Calc, Formulas & Periodic Table)',
-    body: 'Access a built-in scientific calculator, curated formula sheets, and an interactive 118-element Periodic Table without leaving your focus sprint.',
+    title: '6. Study Toolkit (Class-Wise Formulas, Calc & Periodic Table)',
+    body: 'Switch seamlessly between our Scientific Calculator, Gemini Neon-curated Class-wise Formula Sheets (Class 6–8, Class 9–10 Boards, Class 11–12 Boards, JEE/NEET) with Key Laws & Constants, and the complete 118-element Periodic Table.',
     buttonsExplained: [
+      'Class-wise Packs / By Subject: Toggle between exam-tier formula sheets and subject-grouped references.',
+      '+ Flashcard: Turn any formula, law, or element into an SM-2 flashcard in 1 tap.',
       'Tabs: Switch between Scientific Calculator, Formula Sheets, and Periodic Table.',
     ],
   },
@@ -219,7 +221,7 @@ export function InteractiveGuide({
       {explainMode && (
         <div className="explain-dock" role="status" aria-live="polite">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
-            <HelpCircle size={17} color="#a5b4fc" style={{ flexShrink: 0 }} />
+            <HelpCircle size={17} color="#60a5fa" style={{ flexShrink: 0 }} />
             <span style={{ fontSize: 13, color: '#f8fafc' }}>
               <strong>Button Explainer:</strong> {hoveredExplanation}
             </span>
@@ -304,7 +306,7 @@ export function InteractiveGuide({
                 <video
                   controls
                   playsInline
-                  style={{ width: '100%', borderRadius: 10, background: '#0f172a' }}
+                  style={{ width: '100%', borderRadius: 10, background: '#0b1630' }}
                   src="./studysprint-tutorial.mp4"
                 >
                   Your browser does not support embedded video.
