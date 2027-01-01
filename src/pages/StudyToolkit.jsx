@@ -41,6 +41,7 @@ export function StudyToolkit({ onAddFlashcard }) {
   // Formula Sheets state
   const [formulaView, setFormulaView] = useState('classwise'); // 'classwise' | 'subject'
   const [formulaTier, setFormulaTier] = useState('all');
+  const [formulaTierSubject, setFormulaTierSubject] = useState('All');
   const [formulaSubject, setFormulaSubject] = useState('All');
   const [formulaQuery, setFormulaQuery] = useState('');
 
@@ -70,6 +71,13 @@ export function StudyToolkit({ onAddFlashcard }) {
     setExpr((prev) => prev + key);
   };
 
+  const tierSubjects = useMemo(() => {
+    const scope = CLASS_WISE_FORMULA_TIERS.filter((tier) => formulaTier === 'all' || tier.id === formulaTier);
+    const set = new Set();
+    scope.forEach((tier) => tier.formulas.forEach((f) => set.add(f.subject)));
+    return ['All', ...Array.from(set)];
+  }, [formulaTier]);
+
   const filteredTiers = useMemo(() => {
     const q = formulaQuery.trim().toLowerCase();
     return CLASS_WISE_FORMULA_TIERS.filter((tier) => formulaTier === 'all' || tier.id === formulaTier)
@@ -77,12 +85,13 @@ export function StudyToolkit({ onAddFlashcard }) {
         ...tier,
         formulas: tier.formulas.filter(
           (f) =>
-            !q ||
-            f.name.toLowerCase().includes(q) ||
-            f.formula.toLowerCase().includes(q) ||
-            f.tip.toLowerCase().includes(q) ||
-            f.subject.toLowerCase().includes(q) ||
-            f.chapter.toLowerCase().includes(q)
+            (formulaTierSubject === 'All' || f.subject === formulaTierSubject) &&
+            (!q ||
+              f.name.toLowerCase().includes(q) ||
+              f.formula.toLowerCase().includes(q) ||
+              f.tip.toLowerCase().includes(q) ||
+              f.subject.toLowerCase().includes(q) ||
+              f.chapter.toLowerCase().includes(q))
         ),
         keyLawsAndConstants: tier.keyLawsAndConstants.filter(
           (law) =>
@@ -91,8 +100,8 @@ export function StudyToolkit({ onAddFlashcard }) {
             law.value.toLowerCase().includes(q)
         ),
       }))
-      .filter((tier) => tier.formulas.length > 0 || tier.keyLawsAndConstants.length > 0);
-  }, [formulaTier, formulaQuery]);
+      .filter((tier) => tier.formulas.length > 0 || (formulaTierSubject === 'All' && tier.keyLawsAndConstants.length > 0));
+  }, [formulaTier, formulaTierSubject, formulaQuery]);
 
   const filteredSheets = useMemo(() => {
     const q = formulaQuery.trim().toLowerCase();
@@ -410,24 +419,44 @@ export function StudyToolkit({ onAddFlashcard }) {
             </div>
 
             {formulaView === 'classwise' ? (
-              <div className="preset-row" style={{ flexWrap: 'wrap', gap: 6 }}>
-                <button
-                  type="button"
-                  className={`preset-chip ${formulaTier === 'all' ? 'active' : ''}`}
-                  onClick={() => setFormulaTier('all')}
-                >
-                  All Tiers
-                </button>
-                {CLASS_WISE_FORMULA_TIERS.map((tier) => (
+              <div className="stack" style={{ gap: 8 }}>
+                <div className="preset-row" style={{ flexWrap: 'wrap', gap: 6 }}>
                   <button
-                    key={tier.id}
                     type="button"
-                    className={`preset-chip ${formulaTier === tier.id ? 'active' : ''}`}
-                    onClick={() => setFormulaTier(tier.id)}
+                    className={`preset-chip ${formulaTier === 'all' ? 'active' : ''}`}
+                    onClick={() => {
+                      setFormulaTier('all');
+                      setFormulaTierSubject('All');
+                    }}
                   >
-                    {tier.shortLabel}
+                    All Tiers
                   </button>
-                ))}
+                  {CLASS_WISE_FORMULA_TIERS.map((tier) => (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      className={`preset-chip ${formulaTier === tier.id ? 'active' : ''}`}
+                      onClick={() => {
+                        setFormulaTier(tier.id);
+                        setFormulaTierSubject('All');
+                      }}
+                    >
+                      {tier.shortLabel} ({tier.formulas.length})
+                    </button>
+                  ))}
+                </div>
+                <div className="preset-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                  {tierSubjects.map((subj) => (
+                    <button
+                      key={subj}
+                      type="button"
+                      className={`preset-chip ${formulaTierSubject === subj ? 'active' : ''}`}
+                      onClick={() => setFormulaTierSubject(subj)}
+                    >
+                      {subj}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="preset-row" style={{ flexWrap: 'wrap', gap: 6 }}>
